@@ -74,10 +74,12 @@ const disableDocumentDefaultView = ()=>{
 const initOptionsDefaults = {
 	/** @type {boolean} Verbose developer logging */
 	dev: false,
-	/** @type {RegExp} Regex for parsing attribute names */
-	attribRegexMatch: /^\$((?:[\.\w\d]+)(?:\-[\.\w\d]+)*?)(?:\:((?:[\.\w\d]+)(?:\-[\.\w\d]+)*?))?$/, // group1: name, group2: option
+	/** @type {RegExp} Regex for parsing attribute names - group1: prefix, group2: name, group3: options */
+	attribRegexMatch: /^(sd\-|\$)((?:[\.\w\d]+)(?:\-[\.\w\d]+)*?)((?:\:(?:[\.\w\d]+)(?:\-[\.\w\d]+)*)*)$/,
 	/** @type {RegExp} Regex for parsing attribute parts */
-	attribRegexParts: /([\.\w\d]+)/g,
+	attribRegexNameParts: /([\.\w\d]+)/g,
+	attribRegexOptions: /(?:\:((?:[\.\w\d]+)(?:\-[\.\w\d]+)*)*)/g,
+	attribRegexOptionParts: /([\.\w\d]+)/g,
 	/** @type {string} String for ignored attribute name */
 	attribIgnore: '$ignore',
 	// attribFormatTest: '$aa-bb-cc', // test these (if they exist), if fail, throw
@@ -971,9 +973,10 @@ class ScopeDom {
 		let attribs = new Map(), rawAliases = this.options.attributeAliases||null, nkAliases = this.options.attributeAliasNameKeys||null;
 		for(let { name:aName, value } of rawAttribs){
 			if(rawAliases && hasOwn(rawAliases,aName)) aName = rawAliases[aName];
-			let [ _, nameFull, optionFull ] = regexExec(aName,this.options.attribRegexMatch) || [];
+			let optionsParts, [ _, prefix, nameFull, optionsFull ] = regexExec(aName,this.options.attribRegexMatch) || [];
+			if(optionsFull!==void 0 && optionsFull.length>0) optionsParts = regexMatchAllFirstGroup(optionsFull,this.options.attribRegexOptions);
 			if(nameFull===void 0 || nameFull.length===0) continue;
-			let nameParts = regexMatchAllFirstGroup(nameFull,this.options.attribRegexParts);
+			let nameParts = regexMatchAllFirstGroup(nameFull,this.options.attribRegexNameParts);
 			if(nameParts.length<=0) continue;
 			if(value?.length===0) value = null;
 			let isDefault = nameParts[0]==='default';
@@ -981,10 +984,12 @@ class ScopeDom {
 			if(nkAliases && hasOwn(nkAliases,nameKey)) nameKey = nkAliases[nameKey];
 			let attrib = attribs.get(nameKey);
 			if(!attrib) attribs.set(nameKey,attrib={ __proto__:null, ...scopeElementAttribDefaults, isDefault, attribute:aName, nameKey, nameParts, value:null, options:new Map() });
-			if(optionFull!==void 0 && optionFull.length>0){
-				let optionParts = regexMatchAllFirstGroup(optionFull,this.options.attribRegexParts);
-				let optionKey = optionParts.join(' ');
-				attrib.options.set(optionKey,{ __proto__:null, ...scopeElementAttribOptionDefaults, isDefault, attribute:aName, nameKey:optionKey, optionParts, value });
+			if(optionsParts!==void 0 && optionsParts.length>0){
+				for(let opt of optionsParts){
+					let optionParts = regexMatchAllFirstGroup(opt,this.options.attribRegexOptionParts);
+					let optionKey = optionParts.join(' ');
+					attrib.options.set(optionKey,{ __proto__:null, ...scopeElementAttribOptionDefaults, isDefault, attribute:aName, nameKey:optionKey, optionParts, value });
+				}
 			}
 			else attrib.value = value;
 		}
