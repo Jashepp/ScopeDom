@@ -12,6 +12,7 @@ import {
  * @typedef {object} scopeElementAttribDefaults
  */
 export const scopeElementAttribDefaults = {
+	__proto__:null,
 	/** @type {boolean} If this is a default attribute */
 	isDefault: true,
 	/** @type {string|null} Original attribute name */
@@ -35,6 +36,7 @@ export const scopeElementAttribDefaults = {
  * @typedef {object} scopeElementAttribOptionDefaults
  */
 export const scopeElementAttribOptionDefaults = {
+	__proto__:null,
 	/** @type {boolean} If this is a default attribute option */
 	isDefault: false,
 	/** @type {string|null} Original attribute name */

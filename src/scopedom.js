@@ -75,6 +75,7 @@ const disableDocumentDefaultView = ()=>{
  * @typedef {object} initOptionsDefaults
  */
 const initOptionsDefaults = {
+	__proto__:null,
 	/** @type {boolean} Verbose developer logging */
 	dev: false,
 	/** @type {RegExp} Regex for parsing attributes - group1: prefix, group2: name, group3: options */

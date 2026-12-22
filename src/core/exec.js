@@ -47,6 +47,7 @@ const frozenNullObj = Object.freeze(Object.create(null));
  * @typedef {object} execExpOptionsDefaults
  */
 export const execExpOptionsDefaults = {
+	__proto__:null,
 	/** @type {string|null} Optional expression-function argument name */
 	argument: null,
 	/** @type {boolean} Use explicit return statement in generated code */
@@ -87,6 +88,7 @@ export const execExpOptionsDefaults = {
  * @typedef {object} execExpProxyDefaults
  */
 const execExpProxyDefaults = {
+	__proto__:null,
 	/** @type {Set<object>} Primary scopes for expression resolution */
 	mainScopes: null,
 	/** @type {Set<object>} Scopes to read from (extra scopes) */
