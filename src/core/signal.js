@@ -34,7 +34,7 @@
  * - https://github.com/preactjs/signals
  */
 
-import { signalController } from "./signal/controller.js";
+import { signalController } from "./signal/signal-ctrl.js";
 import { signalObserver } from "./signal/observer.js";
 import { signalInstance, signalSymb } from "./signal/instance.js";
 import { signalProxy, resolveSignal } from "./signal/proxy.js";

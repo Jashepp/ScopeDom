@@ -19,7 +19,7 @@ import {
 	scopeInstance, scopeBase, scopeControllerContext, scopeController, scopeElementContext, scopeElementController,
 } from "../scope.js";
 
-import { signalController } from "./controller.js";
+import { signalController } from "./signal-ctrl.js";
 import { signalObserver } from "./observer.js";
 import { signalProxy, resolveSignal } from "./proxy.js";
 
