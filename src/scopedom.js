@@ -432,7 +432,7 @@ class ScopeDom {
 		this.elementRelatedEventListeners = new WeakMap();
 		this.elementExtraScopes = new WeakMap(); // element -> array -> objects/elements
 		this.elementIsolatedScopes = new WeakSet();
-		this.elementSources = new WeakSet();
+		this.elementSources = new WeakMap();
 		this.onReadyListeners = new Set();
 		this.onDOMReadyListeners = new Set();
 		this.isDuringOnReady = false;
@@ -1594,6 +1594,10 @@ Object.assign(ScopeDom,{
 
 ScopeDom.setupScriptTag();
 
+for(let k in ScopeDom) Object.seal(ScopeDom[k]);
+
 DEV: { ScopeDom.debugger = null; }
+
+Object.seal(ScopeDom);
 
 export { ScopeDom as default }

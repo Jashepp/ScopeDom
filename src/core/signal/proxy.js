@@ -415,8 +415,9 @@ export class signalProxy {
 	 * @returns {boolean|undefined} True if the property was successfully deleted, false otherwise; undefined when the target was garbage-collected (only when the proxy was created using WeakRef)
 	 */
 	static deleteProperty(obj,prop){
-		let { target, proxies, signals } = obj;
+		let { target, targetSignal, proxies, signals } = obj;
 		if(!target) return void console.warn("ScopeDom signalProxy: deleteProperty() called on proxy with gc'd target",{prop});
+		if(targetSignal) targetSignal.changed(targetSignal.getSilent());
 		return proxies.delete(prop), signals.delete(prop), Reflect.deleteProperty(target,prop);
 	}
 	
@@ -600,7 +601,8 @@ export class signalProxy {
 	 * @param {boolean} [strict=false] If true, only return signalInstance or null
 	 * @returns {any} The resolved value, either a signalInstance (strict=true), its underlying value, or the original non-signal value
 	 */
-	static _resolveSignal(value,signalObs=null,strict=false){
+	static _resolveSignal(originalValue,signalObs=null,strict=false){
+		let value = originalValue;
 		if(spProxyMap.has(value)) value = spProxyMap.get(value).targetSignal;
 		if(value instanceof signalInstance){
 			if(signalObs) signalObs.recordSignal(value);
