@@ -3,7 +3,7 @@
  * Scope system re-exports for controller and element controllers.
  * 
  * This file provides a flat, convenient export set for the entire scope subsystem.
- * Rather than importing from individual files (core.js, element.js, expression.js),
+ * Rather than importing from individual files (core.js, element-ctrl.js, expression.js),
  * consumers of this module get all scope-related classes in a single import.
  * 
  * @see scopeInstance - Wrapper/mixin class for scope instances
@@ -16,7 +16,7 @@
  */
 
 import { scopeInstance, scopeBase, scopeControllerContext, scopeController } from "./scope/core.js";
-import { scopeElementContext, scopeElementController } from "./scope/element.js";
+import { scopeElementContext, scopeElementController } from "./scope/element-ctrl.js";
 import { scopeExpression } from "./scope/expression.js";
 
 export {

@@ -20,7 +20,7 @@ import {
 } from "../signal.js";
 import {
 	scopeElementContext, scopeElementController
-} from "./element.js";
+} from "./element-ctrl.js";
 import ScopeDom from "../../scopedom.js";
 
 
