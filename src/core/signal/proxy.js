@@ -240,6 +240,18 @@ export class signalProxy {
 	static #typeSetMutators = ['add','clear','delete'];
 	static #typeWeakMapMutators = ['delete','set','getOrInsert','getOrInsertComputed'];
 	static #typeWeakSetMutators = ['add','delete'];
+	static #typedArrayMutators = ['copyWithin','fill','reverse','set','sort'];
+	
+	/**
+	 * Detects whether a value is a TypedArray (any ArrayBuffer view except DataView).
+	 * TypedArrays have their own method wrapping rules distinct from regular Arrays and Maps/Sets.
+	 * 
+	 * @param {object} target Value to check
+	 * @returns {boolean} True if target is a TypedArray (eg, Uint8Array, Int16Array, Float32Array)
+	 */
+	static #isTypedArray(target){
+		return ArrayBuffer.isView(target) && !(target instanceof DataView);
+	}
 	
 	/**
 	 * Handles special type-specific behavior for property access (get operations).
@@ -265,10 +277,17 @@ export class signalProxy {
 			else if(target instanceof Array && prop==='length') targetSignal.record();
 			else if(target instanceof Map && prop==='size') targetSignal.record();
 			else if(target instanceof Set && prop==='size') targetSignal.record();
+			else if(signalProxy.#isTypedArray(target)){
+				// TypedArrays: record dependency on length-related property reads
+				if(prop==='length' || prop==='byteLength' || prop==='byteOffset' || prop==='buffer') targetSignal.record();
+			}
 		}
 		if(typeof getValue==='function' && targetSignal){
 			let wrapRecordFn, wrapChangeFn;
-			if(target instanceof Object && prop==='valueOf') wrapRecordFn = true;
+			if(isIterable && prop===Symbol.iterator){
+				wrapRecordFn = true;
+			}
+			else if(target instanceof Object && prop==='valueOf') wrapRecordFn = true;
 			else if(isIterable){
 				if(target instanceof Array && hasOwn(Array.prototype,prop)){
 					if(signalProxy.#typeArrayMutators.indexOf(prop)!==-1) wrapChangeFn = true;
@@ -288,6 +307,10 @@ export class signalProxy {
 				}
 				else if(target instanceof WeakSet && hasOwn(WeakSet.prototype,prop)){
 					if(signalProxy.#typeWeakSetMutators.indexOf(prop)!==-1) wrapChangeFn = true;
+					else wrapRecordFn = true;
+				}
+				else if(signalProxy.#isTypedArray(target) && hasOwn(mtCacheGetPrototypeOf(target),prop)){
+					if(signalProxy.#typedArrayMutators.indexOf(prop)!==-1) wrapChangeFn = true;
 					else wrapRecordFn = true;
 				}
 			}
