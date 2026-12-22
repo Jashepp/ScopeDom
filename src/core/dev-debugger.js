@@ -28,7 +28,7 @@ import {
 } from "./scope.js";
 import {
 	builtinAttributes
-} from "./builtins.js";
+} from "./attr-builtins.js";
 
 export class devDebugger {
 	

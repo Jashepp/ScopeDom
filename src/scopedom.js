@@ -23,7 +23,7 @@ import {
 } from "./core/scope.js";
 import {
 	builtinAttributes
-} from "./core/builtins.js";
+} from "./core/attr-builtins.js";
 
 /**
  * ScopeDom turns standard HTML attributes into reactive, scoped expressions using
