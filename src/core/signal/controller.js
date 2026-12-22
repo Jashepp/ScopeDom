@@ -155,6 +155,9 @@ export class signalController {
 	 * If the signal is already recorded (changed multiple times in one batch), the previous
 	 * old value stays and the new value is ignored.
 	 * 
+	 * Uses an O(N) linear scan of all registered observers rather than a signal->observer map.
+	 * There will always be more signals than observers, and we want them referenced weakly.
+	 * 
 	 * @param {signalInstance} signal The signal that changed
 	 * @param {any} oldValue The previous value before the change
 	 * @param {any} newValue The new value after the change

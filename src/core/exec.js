@@ -528,11 +528,11 @@ export class execExpressionProxy {
 	static apply(obj,thisArgument,argumentsList){}
 	
 	/**
-	 * Deny Set prototype.
+	 * Always reject prototype changes.
 	 * 
 	 * @param {execExpressionProxy} obj Proxy options/state
-	 * @param {object} prototype Prototype
-	 * @returns {boolean} False
+	 * @param {object} prototype Prototype (ignored)
+	 * @returns {boolean} Always false
 	 */
 	static setPrototypeOf(obj,prototype){ return false; }
 	

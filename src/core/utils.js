@@ -38,9 +38,41 @@ export const disposeSymbol = Symbol.dispose || Symbol.for('Symbol.dispose');
 export function isPromise(value){ return value instanceof Promise || ('then' in Object(value) && typeof value?.then==="function"); };
 
 // regexUtils
-export function regexMatchAll(str,r){ return str.matchAll(r); } // matchAll clones regex, and doesn't need lastIndex=0
+
+/**
+ * Execute a regex to find all matches in a string.
+ * 
+ * @param {string} str Input string
+ * @param {RegExp} r Regex pattern (should use the /g flag for multiple matches)
+ * @returns {IterableIterator<RegExpMatchArray>} Match array iterator
+ */
+export function regexMatchAll(str,r){ return str.matchAll(r); }
+
+/**
+ * Execute a regex to find the first match in a string, resetting lastIndex to 0 first.
+ * 
+ * @param {string} str Input string
+ * @param {RegExp} r Regex pattern
+ * @returns {RegExpMatchArray|null} Match array or null if no match
+ */
 export function regexExec(str,r){ r.lastIndex=0; return r.exec(str); };
+
+/**
+ * Test a string against a regex, resetting lastIndex to 0 first.
+ * 
+ * @param {string} str Input string
+ * @param {RegExp} r Regex pattern
+ * @returns {boolean} True if the string matches the pattern
+ */
 export function regexTest(str,r){ r.lastIndex=0; return r.test(str); };
+
+/**
+ * Execute a regex to find all matches and return the first capture group from each match.
+ * 
+ * @param {string} str Input string
+ * @param {RegExp} regex Regex pattern (must have at least one capture group)
+ * @returns {Array<string>} Array of first capture group values
+ */
 export function regexMatchAllFirstGroup(str,regex){
 	let match, matches=[]; regex.lastIndex=0;
 	while(match=regex.exec(str)) matches.push(match[1]);

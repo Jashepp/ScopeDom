@@ -66,7 +66,8 @@ const disableDocumentDefaultView = ()=>{
 }
 
 /**
- * Default initialization options for ScopeDom.
+ * Default initialization options for ScopeDom instances.
+ * Each instance is configured by overriding the relevant option keys.
  * 
  * @typedef {object} initOptionsDefaults
  */
@@ -111,7 +112,9 @@ DEV: { initOptionsDefaults.dev = true; }
 
 /**
  * Default values for scope element attributes.
- *
+ * Each parsed ScopeDom attribute (`$attr:` syntax) is stored in an object
+ * of this default structure, with values overridden by the parsed attribute.
+ * 
  * @typedef {object} scopeElementAttribDefaults
  */
 const scopeElementAttribDefaults = {
@@ -131,6 +134,9 @@ const scopeElementAttribDefaults = {
 
 /**
  * Default values for scope element attribute options.
+ * Options are specified in the attribute value using the `$attr:` syntax
+ * (e.g., `$if:once` has option key `once`). This is the default structure
+ * for each parsed option in an options map.
  * 
  * @typedef {object} scopeElementAttribOptionDefaults
  */
@@ -156,13 +162,15 @@ const allInstances = new Set();
 
 /**
  * The main (first) ScopeDom instance.
+ * Set when the very first ScopeDom instance is created or initialised.
  * 
  * @type {ScopeDom|null}
  */
 let mainInstance = null;
 
 /**
- * Restrict ScopeDom instances to only one.
+ * The restricted single instance when `{ onlyInstance:true }` is used.
+ * Set to the instance when it's created.
  * 
  * @type {ScopeDom|null}
  */
@@ -199,7 +207,6 @@ let pluginsPostMain = null;
  *
  * @callback ScopeDomCtrlCallback
  * @param {ScopeDomCtrlCallbackObj} detailsObject
- * @returns {void}
  */
 
 /**
@@ -565,7 +572,6 @@ class ScopeDom {
 	 * 
 	 * @param {Proxy|object} proxy The proxy object for scope access
 	 * @param {ScopeDomCtrlCallback} fn The controller function to execute
-	 * @returns {void}
 	 */
 	handleScopeCtrlFn(proxy,fn){
 		let signalCtrl = this.scopeCtrl.signalCtrl, signalMethods = Object.fromEntries(
@@ -748,6 +754,15 @@ class ScopeDom {
 		originalDefer(this.#endOnReady.bind(this));
 	}
 	
+	/**
+	 * Execute all onDOMReady listeners when the DOM is complete.
+	 * 
+	 * Called from triggerOnReady with domComplete=true, after the DOM complete
+	 * lifecycle event fires. Drains the onDOMReadyListeners list and invokes
+	 * each registered callback, logging errors individually.
+	 * 
+	 * @private
+	 */
 	#handleOnReadyDOM(){
 		if(!this.onDOMReadyListeners) return;
 		let list = this.onDOMReadyListeners;

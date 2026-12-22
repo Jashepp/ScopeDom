@@ -38,15 +38,15 @@ import { builtinLifecycle } from "./builtins/lifecycle.js";
  * the signal system) makes DOM updates reactive.
  * 
  * Supported attributes:
- * - $swap - Element/Template replacement with template contents
- * - $scope / $scope-name - Create new scopes (with optional $scope:isolate)
- * - $connect / $init - Execute expression on element connection (supports :raf, :instant)
- * - $disconnect / $deinit - Execute expression on element disconnection (supports :raf, :instant)
- * - $update / $update-name - Execute expression on ScopeDom update events (before/after)
- * - $class - Class list management via Expression (Array/Set/Map/Object)
- * - $signal-name:watch - Watch signal changes and execute expression
- * - $signal-name:compute - Compute and update signal value from expression
- * - $on-* / $once-* - DOM event listeners from expressions
+ * - $swap ({@link attrSwap}) - Element/Template replacement with template contents
+ * - $scope / $scope-name ({@link attrScope}) - Create new scopes (with optional $scope:isolate)
+ * - $connect / $init ({@link builtinLifecycle}) - Execute expression on element connection (supports :raf, :instant)
+ * - $disconnect / $deinit ({@link builtinLifecycle}) - Execute expression on element disconnection (supports :raf, :instant)
+ * - $update / $update-name ({@link attrUpdate}) - Execute expression on ScopeDom update events (before/after)
+ * - $class ({@link attrClass}) - Class list management via Expression (Array/Set/Map/Object)
+ * - $signal-name:watch ({@link attrSignal}) - Watch signal changes and execute expression
+ * - $signal-name:compute ({@link attrSignal}) - Compute and update signal value from expression
+ * - $on-* / $once-* ({@link builtinEvents}) - DOM event listeners from expressions
  * 
  * @class builtinAttributes
  */
@@ -143,8 +143,8 @@ export class builtinAttributes {
 	 * Called via instance.onReady() to run connect-related expressions for elements
 	 * whose attributes required DOM readiness.
 	 * 
-	 * @param {Array<Function>} queue Queue for deferred callbacks
 	 * @private
+	 * @param {Array<Function>} queue Queue for deferred callbacks
 	 */
 	#processOnConnectOnReadyQueue(queue){
 		for(let cb of queue) cb.apply(this);
@@ -153,7 +153,7 @@ export class builtinAttributes {
 	/**
 	 * Handle element onDisconnect for built-in attributes.
 	 * 
-	 * Dispatches to #attrDisconnect for deinit/disconnect attributes only.
+	 * Dispatches to attrDisconnect for deinit/disconnect attributes only.
 	 * 
 	 * @param {HTMLElement} element The element being disconnected
 	 * @param {Map<string,scopeElementAttribDefaults>} attribs Parsed ScopeDom attributes Map

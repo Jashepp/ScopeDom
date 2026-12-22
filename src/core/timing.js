@@ -295,7 +295,8 @@ export class timing {
 	}
 	
 	/**
-	 * Batched version of {@link requestAnimationFrame}
+	 * Schedule a deferred function to run on the next animation frame (batched) using {@link requestAnimationFrame}.
+	 * All callbacks added before the frame are executed together inside a single RAF.
 	 * 
 	 * @param {Function} fn Function to run on animation frame
 	 */
