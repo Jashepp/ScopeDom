@@ -200,7 +200,7 @@ export class pluginRepeat {
 	 *   undefined when configuration is aborted (re-forwards to #reconfigureRepeat, or the template has no content)
 	 */
 	#configureRepeat(plugInfo,attrib){
-		let { ScopeDom, instance, isElementLoaded } = this;
+		let { ScopeDom, instance, isElementLoaded } = this, { parseAttributes } = this.ScopeDom;
 		let { element, elementScopeCtrl, attribs } = plugInfo;
 		let { isDefault, attribute, nameKey, nameParts, value } = attrib;
 		// Re-use State - If state already exists, re-setup instead
@@ -208,19 +208,19 @@ export class pluginRepeat {
 		// Need element to be fully loaded - Defer setup if element not ready
 		if(!isElementLoaded(element)){ instance.onElementLoaded(element,this.#configureRepeat.bind(this,plugInfo,attrib)); return true; }
 		// Fallback value if null
-		if(value===null) value = instance.elementAttribFallbackOptionValue(attrib,['once','node']);
+		if(value===null) value = parseAttributes.elementAttribFallbackOptionValue(instance,attrib,['once','node']);
 		// Options - Parse all repeat options
-		let attribOptions = instance.elementAttribOptionsWithDefaults(element,attrib);
-		let onlyOnceOption = instance.elementAttribParseOption(element,attribOptions,'once',{ default:false, emptyTrue:true, runExp:true }).value; // $repeat:once
-		let updateScopeEventOption = instance.elementAttribParseOption(element,attribOptions,'update scope',{ default:'$update', emptyTrue:false, runExp:true }).value; // $repeat:update-scope='event', $emit('event')
-		let updateDomEventOption = instance.elementAttribParseOption(element,attribOptions,'update dom',{ default:'$update', emptyTrue:false, runExp:true }).value; // $repeat:update-dom='event', $emitDom('event')
-		let keyNameOption = instance.elementAttribParseOption(element,attribOptions,'key',{ default:'$key', emptyTrue:false, runExp:false }).value; // $repeat:key="$key"
-		let itemNameOption = instance.elementAttribParseOption(element,attribOptions,'item',{ default:'$item', emptyTrue:false, runExp:false }).value; // $repeat:item="$item"
-		let scopeNameOption = instance.elementAttribParseOption(element,attribOptions,'scope',{ default:null, emptyTrue:false, runExp:false }).value; // $repeat:scope="$repeat1"
-		let useElementOption = instance.elementAttribParseOption(element,attribOptions,'use',{ default:null, emptyTrue:false, runExp:true });
-		let includeNodeOption = instance.elementAttribParseOption(element,attribOptions,'node',{ default:false, emptyTrue:true, runExp:true }).value;
-		let onUpdateEventOption = instance.elementAttribParseOption(element,attribOptions,'on update',{ default:null, emptyTrue:false, runExp:false }).value; // $repeat:on-update
-		let cacheListOption = instance.elementAttribParseOption(element,attribOptions,'cache',{ default:1, emptyTrue:false, runExp:true }).value;
+		let attribOptions = parseAttributes.elementAttribOptionsWithDefaults(instance,element,attrib);
+		let onlyOnceOption = parseAttributes.elementAttribParseOption(instance,element,attribOptions,'once',{ default:false, emptyTrue:true, runExp:true }).value; // $repeat:once
+		let updateScopeEventOption = parseAttributes.elementAttribParseOption(instance,element,attribOptions,'update scope',{ default:'$update', emptyTrue:false, runExp:true }).value; // $repeat:update-scope='event', $emit('event')
+		let updateDomEventOption = parseAttributes.elementAttribParseOption(instance,element,attribOptions,'update dom',{ default:'$update', emptyTrue:false, runExp:true }).value; // $repeat:update-dom='event', $emitDom('event')
+		let keyNameOption = parseAttributes.elementAttribParseOption(instance,element,attribOptions,'key',{ default:'$key', emptyTrue:false, runExp:false }).value; // $repeat:key="$key"
+		let itemNameOption = parseAttributes.elementAttribParseOption(instance,element,attribOptions,'item',{ default:'$item', emptyTrue:false, runExp:false }).value; // $repeat:item="$item"
+		let scopeNameOption = parseAttributes.elementAttribParseOption(instance,element,attribOptions,'scope',{ default:null, emptyTrue:false, runExp:false }).value; // $repeat:scope="$repeat1"
+		let useElementOption = parseAttributes.elementAttribParseOption(instance,element,attribOptions,'use',{ default:null, emptyTrue:false, runExp:true });
+		let includeNodeOption = parseAttributes.elementAttribParseOption(instance,element,attribOptions,'node',{ default:false, emptyTrue:true, runExp:true }).value;
+		let onUpdateEventOption = parseAttributes.elementAttribParseOption(instance,element,attribOptions,'on update',{ default:null, emptyTrue:false, runExp:false }).value; // $repeat:on-update
+		let cacheListOption = parseAttributes.elementAttribParseOption(instance,element,attribOptions,'cache',{ default:1, emptyTrue:false, runExp:true }).value;
 		cacheListOption = parseFloat(cacheListOption)*1000; if(cacheListOption+''==='NaN' || cacheListOption<0) cacheListOption = 0;
 		// New State
 		let mainTemplate, fromElement, fromElementAnchor, fromElementConnected, elementChildren, anchorStart, anchorEnd, createAnchorAfter, elementAnchor=element;

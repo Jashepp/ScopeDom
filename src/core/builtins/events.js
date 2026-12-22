@@ -18,6 +18,9 @@ import {
 import {
 	signalController, signalObserver, signalProxy, signalInstance, resolveSignal, signalSymb,
 } from "../signal.js";
+import {
+	parseAttributes,
+} from "../attr-parse.js";
 import ScopeDom from "../../scopedom.js";
 
 export class builtinEvents {
@@ -49,7 +52,7 @@ export class builtinEvents {
 		else if(type==='on' && target==='document'){ evtBase = elementScopeCtrl.ctrl; evtMethod = '$onTarget'; evtTarget=document; }
 		else if(type==='once' && target==='document'){ evtBase = elementScopeCtrl.ctrl; evtMethod = '$onceTarget'; evtTarget=document; }
 		if(evtBase && evtMethod){
-			if(value===null) value = instance.elementAttribFallbackOptionValue(attrib,['raf','instant','pd']);
+			if(value===null) value = parseAttributes.elementAttribFallbackOptionValue(instance,attrib,['raf','instant','pd']);
 			let { attribute:$attribute } = attrib;
 			let raf = options.get('raf'), instant = options.get('instant'), pd = options.get('pd');
 			if(value?.length>0){

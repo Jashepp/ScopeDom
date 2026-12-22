@@ -193,28 +193,28 @@ export class pluginParse {
 	 * @param {Object} attrib The ScopeDom parsed attributes object
 	 */
 	#configureParse(plugInfo,attrib){
-		let { instance } = this;
+		let { instance } = this, { parseAttributes } = this.ScopeDom;
 		let { element, elementScopeCtrl } = plugInfo;
 		// Setup Options
-		let attributeOptions = instance.elementAttribOptionsWithDefaults(element,attrib);
+		let attributeOptions = parseAttributes.elementAttribOptionsWithDefaults(instance,element,attrib);
 		// Options
-		let parseTextOption = instance.elementAttribParseOption(element,attributeOptions,'text',{ default:false, emptyTrue:true, runExp:true }); // $parse:text
-		let parseTreeOption = instance.elementAttribParseOption(element,attributeOptions,'tree',{ default:false, emptyTrue:true, runExp:true }); // $parse:tree
-		let onlyOnceOption = instance.elementAttribParseOption(element,attributeOptions,'once',{ default:false, emptyTrue:true, runExp:true }); // $parse:once
-		let updateScopeEventOption = instance.elementAttribParseOption(element,attributeOptions,'update scope',{ default:'$update', emptyTrue:false, runExp:true }); // $parse:update-scope='event', $emit('event')
-		let updateDomEventOption = instance.elementAttribParseOption(element,attributeOptions,'update dom',{ default:'$update', emptyTrue:false, runExp:true }); // $parse:update-dom='event', $emitDom('event')
-		let onError = instance.elementAttribParseOption(element,attributeOptions,'error',{ default:'', emptyTrue:false, runExp:true }); // $parse:error
-		let allowDomResult = instance.elementAttribParseOption(element,attributeOptions,'allow dom',{ default:false, emptyTrue:true, runExp:true }); // $parse:allow-dom
-		let visibleOption = instance.elementAttribParseOption(element,attributeOptions,'visible',{ default:false, emptyTrue:true, runExp:true }); // $parse:visible
-		let defaultTextOption = instance.elementAttribParseOption(element,attributeOptions,'default text',{ default:'...', emptyTrue:false, runExp:true }); // $parse:default-text
-		let safeModeOption = instance.elementAttribParseOption(element,attributeOptions,'safe',{ default:false, emptyTrue:true, runExp:true }); // $parse:safe
+		let parseTextOption = parseAttributes.elementAttribParseOption(instance,element,attributeOptions,'text',{ default:false, emptyTrue:true, runExp:true }); // $parse:text
+		let parseTreeOption = parseAttributes.elementAttribParseOption(instance,element,attributeOptions,'tree',{ default:false, emptyTrue:true, runExp:true }); // $parse:tree
+		let onlyOnceOption = parseAttributes.elementAttribParseOption(instance,element,attributeOptions,'once',{ default:false, emptyTrue:true, runExp:true }); // $parse:once
+		let updateScopeEventOption = parseAttributes.elementAttribParseOption(instance,element,attributeOptions,'update scope',{ default:'$update', emptyTrue:false, runExp:true }); // $parse:update-scope='event', $emit('event')
+		let updateDomEventOption = parseAttributes.elementAttribParseOption(instance,element,attributeOptions,'update dom',{ default:'$update', emptyTrue:false, runExp:true }); // $parse:update-dom='event', $emitDom('event')
+		let onError = parseAttributes.elementAttribParseOption(instance,element,attributeOptions,'error',{ default:'', emptyTrue:false, runExp:true }); // $parse:error
+		let allowDomResult = parseAttributes.elementAttribParseOption(instance,element,attributeOptions,'allow dom',{ default:false, emptyTrue:true, runExp:true }); // $parse:allow-dom
+		let visibleOption = parseAttributes.elementAttribParseOption(instance,element,attributeOptions,'visible',{ default:false, emptyTrue:true, runExp:true }); // $parse:visible
+		let defaultTextOption = parseAttributes.elementAttribParseOption(instance,element,attributeOptions,'default text',{ default:'...', emptyTrue:false, runExp:true }); // $parse:default-text
+		let safeModeOption = parseAttributes.elementAttribParseOption(instance,element,attributeOptions,'safe',{ default:false, emptyTrue:true, runExp:true }); // $parse:safe
 		// Option: $parse:exclude
-		let excludeOption = instance.elementAttribParseOption(element,attributeOptions,'exclude',{ default:false, emptyTrue:true, runExp:true }); // $parse:exclude
+		let excludeOption = parseAttributes.elementAttribParseOption(instance,element,attributeOptions,'exclude',{ default:false, emptyTrue:true, runExp:true }); // $parse:exclude
 		if(excludeOption.value) this.#childExcludeTextSet.add(element);
 		// Option: $parse:exp - Expression Regex
 		// Allows customizing the expression delimiter (default is {{exp}})
 		let expressionRegex = pluginParse.#defaultExpRegex;
-		let expressionOption = instance.elementAttribParseOption(element,attributeOptions,'exp',{ default:null, emptyTrue:false, runExp:false }); // $parse:exp
+		let expressionOption = parseAttributes.elementAttribParseOption(instance,element,attributeOptions,'exp',{ default:null, emptyTrue:false, runExp:false }); // $parse:exp
 		if(expressionOption.value?.length>0){
 			// Execute the custom expression format to get the regex pattern string
 			let { result:formattedResult } = instance.elementExecExp(elementScopeCtrl,expressionOption.value,null,{ silentHas:true, useReturn:true });
@@ -259,8 +259,8 @@ export class pluginParse {
 		}
 		// Option: $parse:bind & $parse:bind-html - Parse Bind - Auto-Excludes if no tree or text on same element.
 		let safeBindOption = false, htmlBindOption = false;
-		let bindSafe = instance.elementAttribParseOption(element,attributeOptions,'bind',{ default:false, emptyTrue:false, runExp:false }); // $parse:bind
-		let bindHTML = instance.elementAttribParseOption(element,attributeOptions,'bind html',{ default:false, emptyTrue:false, runExp:false }); // $parse:bind-html
+		let bindSafe = parseAttributes.elementAttribParseOption(instance,element,attributeOptions,'bind',{ default:false, emptyTrue:false, runExp:false }); // $parse:bind
+		let bindHTML = parseAttributes.elementAttribParseOption(instance,element,attributeOptions,'bind html',{ default:false, emptyTrue:false, runExp:false }); // $parse:bind-html
 		if(!(parseTreeOption.value && !parseTreeOption.isDefault) && !(parseTextOption.value && !parseTextOption.isDefault)){
 			if(bindSafe.value?.length>0) safeBindOption = { __proto__:null, exec:null, signalObs:null, exp:bindSafe.value, original:element.textContent, ready:false };
 			else if(bindHTML.value?.length>0) htmlBindOption = { __proto__:null, exec:null, signalObs:null, exp:bindHTML.value, original:element.innerHTML, ready:false };
@@ -422,12 +422,13 @@ export class pluginParse {
 	 * @returns {Object} An object containing sets of nodes and attributes to be parsed
 	 */
 	#locateParseTargets(targetNode,state,isRecursive=false){
+		let { instance } = this, { parseAttributes } = this.ScopeDom;
 		let { parseNodes, attributeParseNames, attributeParseMap, options } = state;
 		let { parseTreeOption, parseTextOption, expressionRegex, safeBindOption, htmlBindOption } = options;
 		let targetNodes = new Set(), targetAttribs = new Set();
 		if(parseTreeOption || parseTextOption){
 			for(let childElement of Array.from(targetNode.childNodes)){
-				if(this.instance.isElementIgnored(childElement,false)) continue; // $ignore
+				if(instance.isElementIgnored(childElement,false)) continue; // $ignore
 				if(childElement.nodeType!==elementNodeType && childElement.nodeType!==textNodeType) continue;
 				if(childElement.shadowRoot || childElement.nodeName==='TEMPLATE' || childElement.nodeName==='SCRIPT' || childElement.nodeName==='STYLE') continue;
 				if(parseTextOption && childElement.nodeType===textNodeType){
@@ -443,11 +444,11 @@ export class pluginParse {
 					if(this.#childExcludeTextSet.has(childElement)) continue;
 					// If element has $parse:exclude
 					if(childElement.attributes?.length>0){
-						let allElemAttribs = this.instance.elementAttribs(childElement,true,false), foundExclude = false;
+						let allElemAttribs = parseAttributes.elementAttribs(instance,childElement,true,false), foundExclude = false;
 						if(allElemAttribs) for(let [attribName,attrib] of allElemAttribs){
 							let { nameParts } = attrib;
 							if(nameParts.length!==1 || nameParts[0]!=='parse') continue;
-							let opts = this.instance.elementAttribOptionsWithDefaults(childElement,attrib,true,false);
+							let opts = parseAttributes.elementAttribOptionsWithDefaults(instance,childElement,attrib,true,false);
 							if(opts.has('exclude') && opts.get('exclude').value===''){
 								this.#childExcludeTextSet.add(childElement);
 								foundExclude = true;

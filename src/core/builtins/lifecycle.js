@@ -18,6 +18,9 @@ import {
 import {
 	signalController, signalObserver, signalProxy, signalInstance, resolveSignal, signalSymb,
 } from "../signal.js";
+import {
+	parseAttributes,
+} from "../attr-parse.js";
 import ScopeDom from "../../scopedom.js";
 
 export class builtinLifecycle {
@@ -36,7 +39,7 @@ export class builtinLifecycle {
 	 * @param {string|null} [value] Expression value from the attribute
 	 */
 	static attrConnect(instance,element,attrib,elementScopeCtrl,options,onReadyQueue,value){
-		if(value===null) value = instance.elementAttribFallbackOptionValue(attrib,['raf','instant']);
+		if(value===null) value = parseAttributes.elementAttribFallbackOptionValue(instance,attrib,['raf','instant']);
 		let { attribute:$attribute } = attrib;
 		let raf = options.get('raf'), instant = options.get('instant');
 		if(value?.length>0){
@@ -73,7 +76,7 @@ export class builtinLifecycle {
 	 */
 	static attrDisconnect(instance,element,attrib,elementScopeCtrl,options){
 		let { value, attribute:$attribute } = attrib;
-		if(value===null) value = instance.elementAttribFallbackOptionValue(attrib,['raf','instant']);
+		if(value===null) value = parseAttributes.elementAttribFallbackOptionValue(instance,attrib,['raf','instant']);
 		let raf = options.get('raf'), instant = options.get('instant');
 		if(value?.length>0){
 			let { runFn:disconnectCB } = instance.elementExecExp(elementScopeCtrl,value,{ __proto__:null, $attribute },{ __proto__:null, run:false });

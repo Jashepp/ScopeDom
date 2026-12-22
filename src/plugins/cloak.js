@@ -67,22 +67,22 @@ export class pluginCloak {
 	 * @param {Map<string, Object>} plugInfo.attribs The ScopeDom parsed attributes of the element
 	 */
 	onConnect(plugInfo){
-		let { ScopeDom, instance } = this;
+		let { ScopeDom, instance } = this, { parseAttributes } = this.ScopeDom;
 		let { element, elementScopeCtrl, attribs } = plugInfo;
 		if(element.nodeName==='TEMPLATE' || !element.isConnected) return;
 		if(!attribs || attribs.size===0 || !attribs.has('cloak')) return;
 		let attrib = attribs.get('cloak');
 		let { isDefault, attribute, nameKey, nameParts, value } = attrib;
 		// Setup Options
-		let attribOpts = instance.elementAttribOptionsWithDefaults(element,attrib);
+		let attribOpts = parseAttributes.elementAttribOptionsWithDefaults(instance,element,attrib);
 		// Fallback value
-		if(value===null) value = instance.elementAttribFallbackOptionValue(attrib,['dom','swap']);
+		if(value===null) value = parseAttributes.elementAttribFallbackOptionValue(instance,attrib,['dom','swap']);
 		// Options
-		let updateEvent = instance.elementAttribParseOption(element,attribOpts,'update scope',{ default:'$update', emptyTrue:false, runExp:true }).value; // $cloak:update-scope='event', $emit('event')
-		let updateDomEvent = instance.elementAttribParseOption(element,attribOpts,'update dom',{ default:'$update', emptyTrue:false, runExp:true }).value; // $cloak:update-dom='event', $emitDom('event')
-		let onShowEvent = instance.elementAttribParseOption(element,attribOpts,'on show',{ default:null, emptyTrue:false, runExp:false }).value; // $cloak:on-show='exp'
-		let anchor, anchorScopeCtrl, domSwap = instance.elementAttribParseOption(element,attribOpts,'dom',{ default:false, emptyTrue:true, runExp:true }).value; // $cloak:dom
-		let tplSwap = element.nodeName==='TEMPLATE' ? instance.elementAttribParseOption(element,attribOpts,'swap',{ default:false, emptyTrue:true, runExp:true }).value : false; // <template $cloak:swap>
+		let updateEvent = parseAttributes.elementAttribParseOption(instance,element,attribOpts,'update scope',{ default:'$update', emptyTrue:false, runExp:true }).value; // $cloak:update-scope='event', $emit('event')
+		let updateDomEvent = parseAttributes.elementAttribParseOption(instance,element,attribOpts,'update dom',{ default:'$update', emptyTrue:false, runExp:true }).value; // $cloak:update-dom='event', $emitDom('event')
+		let onShowEvent = parseAttributes.elementAttribParseOption(instance,element,attribOpts,'on show',{ default:null, emptyTrue:false, runExp:false }).value; // $cloak:on-show='exp'
+		let anchor, anchorScopeCtrl, domSwap = parseAttributes.elementAttribParseOption(instance,element,attribOpts,'dom',{ default:false, emptyTrue:true, runExp:true }).value; // $cloak:dom
+		let tplSwap = element.nodeName==='TEMPLATE' ? parseAttributes.elementAttribParseOption(instance,element,attribOpts,'swap',{ default:false, emptyTrue:true, runExp:true }).value : false; // <template $cloak:swap>
 		// State
 		let state = { elementScopeCtrl, attrib, attribOpts, anchor, anchorScopeCtrl, onShowEvent, tplSwap };
 		this.#stateMap.set(element,state);

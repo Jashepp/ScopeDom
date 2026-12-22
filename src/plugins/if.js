@@ -278,7 +278,7 @@ export class pluginIf {
 	 * @param {Map<string, Object>} ifAttributes Parsed ScopeDom if attributes of the element
 	 */
 	#configureIf(plugInfo,ifAttributes){
-		let { instance } = this;
+		let { instance } = this, { parseAttributes } = this.ScopeDom;
 		let { element, elementScopeCtrl } = plugInfo;
 		let isTemplate = (element.nodeName==='TEMPLATE');
 		// Skip when existing state
@@ -299,12 +299,12 @@ export class pluginIf {
 		for(let [nameKey,attrib] of ifAttributes){
 			if(nameKey==='if' || nameKey==='if else' || nameKey==='if case'){
 				if(expression===null && !(attrib.value?.length>0)){
-					let value = attrib.value = instance.elementAttribFallbackOptionValue(attrib,['once','dom']);
+					let value = attrib.value = parseAttributes.elementAttribFallbackOptionValue(instance,attrib,['once','dom']);
 					if(value?.length>0){ expression = value; expressionAttrib = attrib; }
 				}
 			}
 			if(nameKey==='if match'){
-				attrib.value = instance.elementAttribFallbackOptionValue(attrib,['once']);
+				attrib.value = parseAttributes.elementAttribFallbackOptionValue(instance,attrib,['once']);
 			}
 		}
 		// Parse options for each attribute
@@ -312,11 +312,11 @@ export class pluginIf {
 		let attribOpts = new Map(), matchOpts = new Map();
 		for(let [nameKey,attrib] of ifAttributes){
 			if(nameKey==='if' || nameKey==='if else' || nameKey==='if case'){
-				let options = instance.elementAttribOptionsWithDefaults(element,attrib);
+				let options = parseAttributes.elementAttribOptionsWithDefaults(instance,element,attrib);
 				if(options.size>0) attribOpts = new Map([...attribOpts,...options]);
 			}
 			if(nameKey==='if match'){
-				matchOpts = instance.elementAttribOptionsWithDefaults(element,attrib);
+				matchOpts = parseAttributes.elementAttribOptionsWithDefaults(instance,element,attrib);
 			}
 		}
 		// Attrib Values
@@ -326,13 +326,13 @@ export class pluginIf {
 		ifCaseAttributeValue = ifAttributes.has('if case') ? ifAttributes.get('if case').value : false;
 		let isOnlyMatchMode = ((ifMatchAttributeValue?.length===0 || ifMatchAttributeValue===null) && !expressionAttrib);
 		// Options
-		let onlyOnce = instance.elementAttribParseOption(element,attribOpts,'once',{ default:false, emptyTrue:true, runExp:true }); // $if:once
-		let domRemove = instance.elementAttribParseOption(element,attribOpts,'dom',{ default:false, emptyTrue:true, runExp:true }); // $if:dom or  $if:dom='exp' - same as $if='exp' $if:dom
-		let updateEvent = instance.elementAttribParseOption(element,attribOpts,'update scope',{ default:'$update', emptyTrue:false, runExp:true }).value; // $if:update-scope='event', $emit('event')
-		let updateDomEvent = instance.elementAttribParseOption(element,attribOpts,'update dom',{ default:'$update', emptyTrue:false, runExp:true }).value; // $if:update-dom='event', $emitDom('event')
-		let onShowEvent = instance.elementAttribParseOption(element,attribOpts,'on show',{ default:null, emptyTrue:false, runExp:false }).value; // $if:on-show='exp'
-		let onHideEvent = instance.elementAttribParseOption(element,attribOpts,'on hide',{ default:null, emptyTrue:false, runExp:false }).value; // $if:on-hide='exp'
-		let defaultValue = instance.elementAttribParseOption(element,attribOpts,'default',{ default:false, emptyTrue:false, runExp:true }).value; // $if:default='true' (eg, promise)
+		let onlyOnce = parseAttributes.elementAttribParseOption(instance,element,attribOpts,'once',{ default:false, emptyTrue:true, runExp:true }); // $if:once
+		let domRemove = parseAttributes.elementAttribParseOption(instance,element,attribOpts,'dom',{ default:false, emptyTrue:true, runExp:true }); // $if:dom or  $if:dom='exp' - same as $if='exp' $if:dom
+		let updateEvent = parseAttributes.elementAttribParseOption(instance,element,attribOpts,'update scope',{ default:'$update', emptyTrue:false, runExp:true }).value; // $if:update-scope='event', $emit('event')
+		let updateDomEvent = parseAttributes.elementAttribParseOption(instance,element,attribOpts,'update dom',{ default:'$update', emptyTrue:false, runExp:true }).value; // $if:update-dom='event', $emitDom('event')
+		let onShowEvent = parseAttributes.elementAttribParseOption(instance,element,attribOpts,'on show',{ default:null, emptyTrue:false, runExp:false }).value; // $if:on-show='exp'
+		let onHideEvent = parseAttributes.elementAttribParseOption(instance,element,attribOpts,'on hide',{ default:null, emptyTrue:false, runExp:false }).value; // $if:on-hide='exp'
+		let defaultValue = parseAttributes.elementAttribParseOption(instance,element,attribOpts,'default',{ default:false, emptyTrue:false, runExp:true }).value; // $if:default='true' (eg, promise)
 		// State
 		onlyOnce = (onlyOnce.value===true); domRemove = (domRemove.value===true);
 		let state = { __proto__:null,
@@ -531,7 +531,7 @@ export class pluginIf {
 				}
 			}
 			// $if-match:once option - skip re-evaluation after first run
-			let matchOnce = this.instance.elementAttribParseOption(matchElement,matchOpts,'once',{ default:false, emptyTrue:true, runExp:true }).value;
+			let matchOnce = this.parseAttributes.elementAttribParseOption(instance,matchElement,matchOpts,'once',{ default:false, emptyTrue:true, runExp:true }).value;
 			let firstRun = false;
 			if(!execMatch){
 				firstRun = true;

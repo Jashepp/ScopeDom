@@ -18,6 +18,9 @@ import {
 import {
 	signalController, signalObserver, signalProxy, signalInstance, resolveSignal, signalSymb,
 } from "./signal.js";
+import {
+	parseAttributes,
+} from "./attr-parse.js";
 import ScopeDom from "../scopedom.js";
 
 import { attrClass } from "./builtins/attr-class.js";
@@ -95,7 +98,7 @@ export class builtinAttributes {
 			let { nameParts, value } = attrib;
 			let [ name, name2 ] = nameParts;
 			if(name==='default') continue;
-			let options = instance.elementAttribOptionsWithDefaults(element,attrib);
+			let options = parseAttributes.elementAttribOptionsWithDefaults(instance,element,attrib);
 			// Init / Connect
 			if(nameParts.length===1 && (name==='init' || name==='connect')){
 				builtinLifecycle.attrConnect(instance,element,attrib,elementScopeCtrl,options,onReadyQueue,value);
@@ -165,10 +168,10 @@ export class builtinAttributes {
 			let { nameParts, value } = attrib;
 			let [ name ] = nameParts;
 			if(name==='default') continue;
-			let options = instance.elementAttribOptionsWithDefaults(element,attrib);
+			let options = parseAttributes.elementAttribOptionsWithDefaults(instance,element,attrib);
 			// Handle deinit / disconnect attributes
 			if(nameParts.length===1 && (name==='deinit' || name==='disconnect')){
-				let options = instance.elementAttribOptionsWithDefaults(element,attrib);
+				let options = parseAttributes.elementAttribOptionsWithDefaults(instance,element,attrib);
 				builtinLifecycle.attrDisconnect(instance,element,attrib,elementScopeCtrl,options);
 				continue;
 			}

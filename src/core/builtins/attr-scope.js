@@ -18,6 +18,9 @@ import {
 import {
 	signalController, signalObserver, signalProxy, signalInstance, resolveSignal, signalSymb,
 } from "../signal.js";
+import {
+	parseAttributes,
+} from "../attr-parse.js";
 import ScopeDom from "../../scopedom.js";
 
 export class attrScope {
@@ -38,8 +41,8 @@ export class attrScope {
 	static attrScope(instance,element,elementScopeCtrl,scopeAttrib,scopeNamedAttrib){
 		if(scopeAttrib && scopeNamedAttrib && scopeNamedAttrib.options.size>0) scopeAttrib.options = new Map([...scopeAttrib.options,...scopeNamedAttrib.options]);
 		if(!scopeAttrib) scopeAttrib = scopeNamedAttrib;
-		let options = instance.elementAttribOptionsWithDefaults(element,scopeAttrib);
-		if(scopeAttrib.value===null) instance.elementAttribFallbackOptionValue(scopeAttrib,['isolate']);
+		let options = parseAttributes.elementAttribOptionsWithDefaults(instance,element,scopeAttrib);
+		if(scopeAttrib.value===null) parseAttributes.elementAttribFallbackOptionValue(instance,scopeAttrib,['isolate']);
 		let isolated = options.get('isolate'), { value, attribute:$attribute } = scopeAttrib; // After fallback
 		let exp = value, extra = { __proto__:null, $attribute }, expOpts = { __proto__:null, run:true, useReturn:true }, ctrlFn;
 		// Prepare Named Scope
