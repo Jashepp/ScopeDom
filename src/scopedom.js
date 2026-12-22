@@ -77,11 +77,13 @@ const disableDocumentDefaultView = ()=>{
 const initOptionsDefaults = {
 	/** @type {boolean} Verbose developer logging */
 	dev: false,
-	/** @type {RegExp} Regex for parsing attribute names - group1: prefix, group2: name, group3: options */
+	/** @type {RegExp} Regex for parsing attributes - group1: prefix, group2: name, group3: options */
 	attribRegexMatch: /^(sd\-|\$)((?:[\.\w\d]+)(?:\-[\.\w\d]+)*?)((?:\:(?:[\.\w\d]+)(?:\-[\.\w\d]+)*)*)$/,
-	/** @type {RegExp} Regex for parsing attribute parts */
+	/** @type {RegExp} Regex for parsing individual attribute names */
 	attribRegexNameParts: /([\.\w\d]+)/g,
+	/** @type {RegExp} Regex for parsing attribute options section */
 	attribRegexOptions: /(?:\:((?:[\.\w\d]+)(?:\-[\.\w\d]+)*)*)/g,
+	/** @type {RegExp} Regex for parsing individual attribute options */
 	attribRegexOptionParts: /([\.\w\d]+)/g,
 	/** @type {string} String for ignored attribute name */
 	attribIgnore: '$ignore',
