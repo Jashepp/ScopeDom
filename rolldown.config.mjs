@@ -92,6 +92,8 @@ let files = {
 		"pipe-expression":	"./src/plugins/pipe-expression.js",
 	},
 };
+if(isDev) files.core = "./src/dev-extras.js";
+if(isDev) files.bundle = "./src/dev-bundle.js";
 
 let coreUMD = { input:files.core, output:{ file:"./dist/scopedom.umd.cjs", format:"umd", name:"ScopeDom", exports:"default", extend:true, banner, footer } };
 let coreESM = { input:files.core, output:{ file:"./dist/scopedom.mjs", format:"es", banner, footer } };

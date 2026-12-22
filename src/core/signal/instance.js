@@ -116,6 +116,7 @@ export class signalInstance {
 		else this.#setInner(value);
 		this.#isGetting = false;
 		Object.seal(this);
+		DEV: { this.debugger?.signalInstCreated(this.#ctrl,this,value,options); }
 	}
 	
 	/**
@@ -176,6 +177,7 @@ export class signalInstance {
 	 * listener callbacks to refresh dependent computations.
 	 */
 	invalidatePull(){
+		DEV: { this.debugger?.signalInstInvalidatePull(this.#ctrl,this); }
 		this.#pendingPull = true;
 	}
 	
@@ -188,6 +190,7 @@ export class signalInstance {
 	 * @param {Function} fn Listener callback function
 	 */
 	addPullListener(fn){
+		DEV: { this.debugger?.signalInstAddPullListener(this.#ctrl,this,fn); }
 		this.#pullListeners.push(fn);
 	}
 	
@@ -206,6 +209,7 @@ export class signalInstance {
 	 * @returns {signalObserver} The signal signalObserver instance
 	 */
 	subscribe(fn){
+		DEV: { this.debugger?.signalInstSubscribeListener(this.#ctrl,this,fn); }
 		let obs = this.#ctrl.createObserver();
 		obs.recordSignal(this);
 		if(this.#coalesceChanges) obs.addListener((obs,[[signal,oldValue,newValue]])=>fn(obs,signal,oldValue,newValue));
@@ -224,6 +228,7 @@ export class signalInstance {
 	 * @see {@link signalObserver}
 	 */
 	record(){
+		DEV: { this.debugger?.signalInstTriggerRecord(this.#ctrl,this); }
 		this.#ctrl.triggerRecording(this);
 	}
 	
@@ -242,6 +247,7 @@ export class signalInstance {
 	 * @param {any} [newValue] The new value to pass to observers
 	 */
 	changed(oldValue=void 0,newValue=this.#value){
+		DEV: { this.debugger?.signalInstTriggerChange(this.#ctrl,this,oldValue,newValue,this.#coalesceChanges); }
 		if(newValue===this.#ctrl.symbolComputePullChange) newValue = void 0;
 		this.#ctrl.triggerChange(this,oldValue,newValue,this.#coalesceChanges);
 	}
@@ -303,6 +309,7 @@ export class signalInstance {
 	 */
 	get(){
 		if(this.#isGetting) return this.#value;
+		DEV: { this.debugger?.signalInstGet(this.#ctrl,this,this.#value); }
 		this.#isGetting = true;
 		this.record();
 		if(this.#pendingPull) for(let i=0,l=this.#pullListeners.length; i<l; i++){
@@ -333,6 +340,7 @@ export class signalInstance {
 		if(this.equals(oldValue,value)) return false;
 		if(isPromise(value)){
 			if(this.equals(this.#promise,value)) return false;
+			DEV: { this.debugger?.signalInstSet(this.#ctrl,this,oldValue,value); }
 			this.#setInner(value);
 			this.#promise = value;
 			if(!this.#handlingPromises.has(value)){
@@ -342,6 +350,7 @@ export class signalInstance {
 			this.#handlingPromises.set(value,oldValue);
 		}
 		else {
+			DEV: { this.debugger?.signalInstSet(this.#ctrl,this,oldValue,value); }
 			if(this.#promise!==void 0) this.#promise = void 0;
 			this.#setInner(value);
 			this.changed(oldValue);

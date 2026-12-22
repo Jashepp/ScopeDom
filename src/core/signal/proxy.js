@@ -119,6 +119,7 @@ export class signalProxy {
 		// Maintain both directions of identity: proxy-metadata and target-proxy (for dedup)
 		spProxyMap.set(proxy,obj);
 		spTargetMap.set(target,proxy);
+		DEV: { signalCtrl.debugger?.signalProxyCreated(signalCtrl,targetSignal,obj,target,proxy,spProxyMap,spTargetMap); }
 		return proxy;
 	}
 	

@@ -442,6 +442,8 @@ class ScopeDom {
 		this.dev = !!this.options.dev;
 		// Dev notice
 		DEV: { if(this.dev && !options.signalProxyAll) console.warn("ScopeDom: signalProxyAll is `false`, signal reactivity will be disabled for most expressions"); }
+		// Dev debugger tools
+		DEV: { if(ScopeDom.debugger) this.debugger = ScopeDom.debugger; }
 		// Plugins
 		this.plugins = { init:false, register:new Set(), onConnect:new Set(), onDisconnect:new Set(), onPluginAdd:new Set(), onExpression:new Set() };
 		try{ this.initPlugins(); }catch(err){ console.error("ScopeDom: error during initPlugins:",err); }
@@ -1591,5 +1593,7 @@ Object.assign(ScopeDom,{
 });
 
 ScopeDom.setupScriptTag();
+
+DEV: { ScopeDom.debugger = null; }
 
 export { ScopeDom as default }

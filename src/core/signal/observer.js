@@ -76,6 +76,7 @@ export class signalObserver {
 		this.isChanging = false;
 		this.#changes = [];
 		this.#changesBySignal = new Map();
+		DEV: { this.ctrl.debugger?.signalObserverCreated(this); }
 	}
 	
 	/**
@@ -96,6 +97,7 @@ export class signalObserver {
 	 */
 	recordSignal(signal){
 		if(this.signalsIgnore.has(signal)) return;
+		DEV: { this.ctrl.debugger?.signalObserverRecordSignal(this,signal); }
 		this.signals.add(signal);
 	}
 	
@@ -118,6 +120,7 @@ export class signalObserver {
 	 */
 	triggerChange(signal,oldValue,newValue,coalesce){
 		if(this.isRecording || (this.isChanging && !coalesce)) return;
+		DEV: { this.ctrl.debugger?.signalObserverTriggerChange(this,signal,oldValue,newValue,coalesce); }
 		let deferTask = false, store = !coalesce;
 		// Coalesce Change
 		if(coalesce){
@@ -151,6 +154,7 @@ export class signalObserver {
 		let changesArr = this.#changes;
 		this.#changes = [];
 		this.#changesBySignal.clear();
+		DEV: { this.ctrl.debugger?.signalObserverCallListeners(this,changesArr); }
 		for(let listener of this.listeners){
 			try{ listener(this,changesArr); } catch(err){ console.error(err); }
 		}
@@ -167,6 +171,7 @@ export class signalObserver {
 	 */
 	startRecording(){
 		if(this.isRecording) return false;
+		DEV: { this.ctrl.debugger?.signalObserverRecordingStart(this); }
 		this.isRecording = true;
 		this.ctrl.startObserverRecording(this);
 		return true;
@@ -179,6 +184,7 @@ export class signalObserver {
 	 */
 	stopRecording(){
 		if(!this.isRecording) return false;
+		DEV: { this.ctrl.debugger?.signalObserverRecordingStop(this); }
 		this.isRecording = false;
 		this.ctrl.stopObserverRecording(this);
 		return true;
@@ -248,6 +254,7 @@ export class signalObserver {
 	addListener(fn){
 		let idx = this.listeners.indexOf(fn);
 		if(idx===-1) this.listeners.push(fn);
+		DEV: { this.ctrl.debugger?.signalObserverListenerAdd(this,fn); }
 		return this.removeListener.bind(this,fn);
 	}
 	
@@ -259,6 +266,7 @@ export class signalObserver {
 	removeListener(fn){
 		let idx = this.listeners.indexOf(fn);
 		if(idx!==-1) this.listeners.splice(idx,1);
+		DEV: { this.ctrl.debugger?.signalObserverListenerRemove(this,fn); }
 	}
 	
 	/**
@@ -268,6 +276,7 @@ export class signalObserver {
 	clear(){
 		this.clearListeners();
 		this.clearSignals();
+		DEV: { this.ctrl.debugger?.signalObserverClear(this); }
 		this.ctrl.removeObserver(this,false);
 	}
 	
@@ -277,6 +286,7 @@ export class signalObserver {
 	 */
 	clearListeners(){
 		this.listeners.length = 0;
+		DEV: { this.ctrl.debugger?.signalObserverListenersClear(this); }
 	}
 	
 	/**
@@ -287,6 +297,7 @@ export class signalObserver {
 	 */
 	clearSignals(){
 		this.signals = new WeakSet();
+		DEV: { this.ctrl.debugger?.signalObserverSignalsClear(this); }
 	}
 	
 	[disposeSymbol] = signalObserver.prototype.clear;

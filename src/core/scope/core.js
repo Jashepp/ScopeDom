@@ -343,6 +343,7 @@ export class scopeController {
 		this.execContext = new scopeControllerContext(this);
 		this.isDuringUpdate = false;
 		this.signalCtrl = this.ScopeDomInstance?.scopeCtrl?.signalCtrl || parentCtrl?.signalCtrl || new signalController(this);
+		DEV: { this.debugger = this.ScopeDomInstance.debugger; }
 	}
 	
 	/**

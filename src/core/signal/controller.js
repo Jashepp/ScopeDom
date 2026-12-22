@@ -87,6 +87,8 @@ export class signalController {
 	constructor(scopeCtrl){
 		if(scopeCtrl instanceof scopeElementController) scopeCtrl = scopeCtrl.ctrl;
 		this.scopeCtrl = scopeCtrl;
+		DEV: { this.debugger = scopeCtrl.debugger; }
+		DEV: { this.debugger?.signalCtrlCreated(this,scopeCtrl); }
 	}
 	
 	/**
@@ -110,6 +112,7 @@ export class signalController {
 	 */
 	removeObserver(observer,clear=true){
 		if(!(observer instanceof signalObserver)) throw new TypeError("removeObserver observer must be a signalObserver");
+		DEV: { this.debugger?.signalCtrlRemoveObserver(this,observer,clear); }
 		let obsIdx = this.#observers.indexOf(observer);
 		if(obsIdx!==-1) this.#observers.splice(obsIdx,1);
 		let obsRIdx = this.#observersRecording.indexOf(observer);
@@ -127,6 +130,7 @@ export class signalController {
 	 */
 	startObserverRecording(observer){
 		if(!(observer instanceof signalObserver)) throw new TypeError("startObserverRecording observer must be a signalObserver");
+		DEV: { this.debugger?.signalCtrlRecordStartObserver(this,observer); }
 		this.#observersRecording.push(observer);
 	}
 	
@@ -138,6 +142,7 @@ export class signalController {
 	 */
 	stopObserverRecording(observer){
 		if(!(observer instanceof signalObserver)) throw new TypeError("stopObserverRecording observer must be a signalObserver");
+		DEV: { this.debugger?.signalCtrlRecordStopObserver(this,observer); }
 		let obsRIdx = this.#observersRecording.indexOf(observer);
 		if(obsRIdx!==-1) this.#observersRecording.splice(obsRIdx,1);
 	}
@@ -165,6 +170,7 @@ export class signalController {
 	 */
 	triggerChange(signal,oldValue,newValue,coalesce){
 		if(!(signal instanceof signalInstance)) throw new TypeError("triggerChange signal must be a signalInstance");
+		DEV: { this.debugger?.signalCtrlTriggerChange(this,signal,oldValue,newValue,coalesce); }
 		if(this.#preventUpdates) return;
 		// Batch Recording
 		if(this.#batchStack!==null && this.#batchStack.length>0){
@@ -187,6 +193,7 @@ export class signalController {
 	 */
 	triggerRecording(signal){
 		if(!(signal instanceof signalInstance)) throw new TypeError("triggerRecording signal must be a signalInstance");
+		DEV: { this.debugger?.signalCtrlTriggerRecording(this,signal); }
 		if(!this.#preventObservers) for(let i=0,l=this.#observersRecording.length,o; o=this.#observersRecording[i], i<l; i++){
 			o.recordSignal(signal);
 		}
@@ -207,6 +214,7 @@ export class signalController {
 	 */
 	isolateRecording(fn){
 		if(!(fn instanceof Function)) throw new TypeError("isolateRecording fn must be a Function (callback)");
+		DEV: { this.debugger?.signalCtrlIsolateRecording(this,fn); }
 		return this.#isolatedSignalRecording.bind(this,fn);
 	}
 	
@@ -225,6 +233,7 @@ export class signalController {
 	 * @returns {any} Result of `fn`
 	 */
 	#isolatedSignalRecording(fn,...args){
+		DEV: { this.debugger?.signalCtrlIsolatedCallback(this,fn,args); }
 		let prev = Array.from(this.#observersRecording);
 		this.#observersRecording.length = 0;
 		let result; try{ result=fn(...args); }catch(err){ console.error(err); }
@@ -250,6 +259,7 @@ export class signalController {
 	 * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/using
 	 */
 	isolatedRecordingScope(){
+		DEV: { this.debugger?.signalCtrlIsolatedScope(this); }
 		let prev = Array.from(this.#observersRecording);
 		this.#observersRecording.length = 0;
 		return { __proto__:null, [disposeSymbol]:()=>{
@@ -272,6 +282,7 @@ export class signalController {
 	 */
 	preventUpdates(fn,...args){
 		if(!(fn instanceof Function)) throw new TypeError("preventUpdates fn must be a Function (callback)");
+		DEV: { this.debugger?.signalCtrlPreventUpdatesCall(this,fn,args); }
 		let result, error;
 		this.#preventUpdates = true;
 		try{ result=fn(...args); }catch(err){ error=err; }
@@ -298,6 +309,7 @@ export class signalController {
 	 * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/using
 	 */
 	preventUpdatesScope(){
+		DEV: { this.debugger?.signalCtrlPreventUpdatesScope(this); }
 		this.#preventUpdates = true;
 		return { __proto__:null, [disposeSymbol]:()=>{
 			this.#preventUpdates = false;
@@ -319,6 +331,7 @@ export class signalController {
 	 */
 	preventObservers(fn,...args){
 		if(!(fn instanceof Function)) throw new TypeError("preventObservers fn must be a Function (callback)");
+		DEV: { this.debugger?.signalCtrlPreventObserversCall(this,fn,args); }
 		let result, error;
 		this.#preventObservers = true;
 		try{ result=fn(...args); }catch(err){ error=err; }
@@ -345,6 +358,7 @@ export class signalController {
 	 * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/using
 	 */
 	preventObserversScope(){
+		DEV: { this.debugger?.signalCtrlPreventObserversScope(this); }
 		this.#preventObservers = true;
 		return { __proto__:null, [disposeSymbol]:()=>{
 			this.#preventObservers = false;
@@ -422,6 +436,7 @@ export class signalController {
 		let currentMap = new Map();
 		if(this.#batchStack===null || this.#batchStack.length===0) this.#batchStack = [ currentMap ];
 		else this.#batchStack.push(currentMap);
+		DEV: { this.debugger?.signalCtrlBatchStart(this,this.#batchStack); }
 	}
 	
 	/**
@@ -445,10 +460,12 @@ export class signalController {
 		if(stackLen>0){
 			let parentMap = this.#batchStack[stackLen-1];
 			for(let [signal,oldValue] of currentMap) if(!parentMap.has(signal)) parentMap.set(signal,oldValue);
+			DEV: { this.debugger?.signalCtrlBatchEndMergeParent(this,this.#batchStack,currentMap); }
 		}
 		// Flush Changes
 		else {
 			this.#batchStack = null;
+			DEV: { this.debugger?.signalCtrlBatchEndCommit(this,currentMap); }
 			for(let [signal,oldValue] of currentMap){
 				if(skipUnchanged && signal.equals(oldValue,signal.getSilent())) continue;
 				signal.changed(oldValue);
@@ -485,6 +502,7 @@ export class signalController {
 		if(value instanceof Array) throw new TypeError("createSignal value is an Array, use proxySignal instead");
 		if(value instanceof Map) throw new TypeError("createSignal value is a Map, use proxySignal instead");
 		if(value instanceof Set) throw new TypeError("createSignal value is a Set, use proxySignal instead");
+		DEV: { this.debugger?.signalCtrlCreateRecordSignal(this,value,options); }
 		let signal = new signalInstance(this,value,options);
 		return signal.record(), signal;
 	}
@@ -500,6 +518,7 @@ export class signalController {
 	 * @returns {signalInstance} The created or provided signal instance
 	 */
 	defineSignal(obj,prop,value=void 0,descriptor={},useOriginal=true){
+		DEV: { this.debugger?.signalCtrlDefineSignal(this,obj,prop,value,descriptor,useOriginal); }
 		let { configurable=true, enumerable=true, get:oGet=null, set:oSet=null } = { __proto__:null, ...descriptor };
 		let signal = value instanceof signalInstance ? value : this.createSignal(value), sGet, sSet;
 		if(useOriginal && oGet){
@@ -569,6 +588,7 @@ export class signalController {
 	 */
 	computeSignalPush(fn,options={}){
 		if(!(fn instanceof Function)) throw new TypeError("computeSignalPush fn must be a Function (callback)");
+		DEV: { this.debugger?.signalCtrlCreateComputePushSignal(this,fn,options); }
 		let computeSignal = options?.signal || this.createSignal(void 0);
 		let obs = this.createObserver(options);
 		obs.signalsIgnore.add(computeSignal);
@@ -609,6 +629,7 @@ export class signalController {
 	 */
 	computeSignalPull(fn,options={}){
 		if(!(fn instanceof Function)) throw new TypeError("computeSignalPull fn must be a Function (callback)");
+		DEV: { this.debugger?.signalCtrlCreateComputePullSignal(this,fn,options); }
 		let computeSignal = options?.signal || this.createSignal(void 0);
 		let obs = this.createObserver(options);
 		obs.signalsIgnore.add(computeSignal);
@@ -700,6 +721,7 @@ export class signalController {
 	 */
 	proxySignal(value,signal=null,useWeakRef=false){
 		if(value!==Object(value)) throw new TypeError("proxySignal target must not be a primitive");
+		DEV: { this.debugger?.signalCtrlCreateProxySignal(this,value,signal,useWeakRef); }
 		return new signalProxy(value,this,signal,useWeakRef);
 	}
 	
@@ -719,6 +741,7 @@ export class signalController {
 	 */
 	defineProxySignal(obj,prop,value,signal=null,silentFallback=false){
 		if(!silentFallback && value!==Object(value)) throw new TypeError("defineProxySignal target must not be a primitive, try defineSignal instead");
+		DEV: { this.debugger?.signalCtrlDefineProxySignal(this,obj,prop,value,signal,silentFallback); }
 		let set, state = { __proto__:null, value };
 		if(value===Object(value)){
 			value = new signalProxy(value,this,signal);
