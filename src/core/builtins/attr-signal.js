@@ -18,6 +18,9 @@ import {
 import {
 	signalController, signalObserver, signalProxy, signalInstance, resolveSignal, signalSymb,
 } from "../signal.js";
+import {
+	handleElements,
+} from "../scope/element-handle.js";
 import ScopeDom from "../../scopedom.js";
 
 export class attrSignal {
@@ -41,12 +44,12 @@ export class attrSignal {
 		// Watch Signal
 		let watchValue = watchOpt?.value?.length>0 ? watchOpt.value : value;
 		if(watchValue?.length>0 && !watchOpt.isDefault && (!computeOpt || computeOpt?.value!==watchValue)){
-			let { signal, expFn } = instance.ensureExpressionSignal(element,name2);
+			let { signal, expFn } = handleElements.ensureExpressionSignal(instance,element,name2);
 			if(signal){
 				let state = { __proto__:null, oldValue:void 0, signal };
 				let extra = { __proto__:null, $attribute, get $value(){ return signal?.get(); }, get $oldValue(){ return state.oldValue; } };
 				// watchFn does not need to be wrapped, we're only watching this one signal, not its dependencies
-				let { runFn:watchFn } = instance.elementExecExp(elementScopeCtrl,watchValue,extra,{ __proto__:null, run:false });
+				let { runFn:watchFn } = handleElements.elementExecExp(instance,elementScopeCtrl,watchValue,extra,{ __proto__:null, run:false });
 				/** @see {signalInstance.subscribe} Using subscribe since that creates a focused observer */
 				let obs = signal.subscribe(attrSignal.attrSignal_watchListener.bind(null,state,watchFn));
 				instance.registerElementRelatedEvent(element,obs.clear.bind(obs));
@@ -54,9 +57,9 @@ export class attrSignal {
 		}
 		// Compute Signal
 		if(computeOpt?.value?.length>0 && !computeOpt.isDefault){
-			let { signal } = instance.ensureExpressionSignal(element,name2);
+			let { signal } = handleElements.ensureExpressionSignal(instance,element,name2);
 			if(signal){
-				let { runFn:computeFn } = instance.elementExecExp(elementScopeCtrl,computeOpt.value,{ __proto__:null, $attribute },{ __proto__:null, run:false, useReturn:true });
+				let { runFn:computeFn } = handleElements.elementExecExp(instance,elementScopeCtrl,computeOpt.value,{ __proto__:null, $attribute },{ __proto__:null, run:false, useReturn:true });
 				let [ _, obs, clear ] = signalCtrl.computeSignal(function attribSignalCompute(){ return resolveSignal(computeFn()); },{ pull:true, signal });
 				instance.registerElementRelatedEvent(element,clear);
 			}

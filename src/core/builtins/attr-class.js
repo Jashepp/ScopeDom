@@ -18,6 +18,9 @@ import {
 import {
 	signalController, signalObserver, signalProxy, signalInstance, resolveSignal, signalSymb,
 } from "../signal.js";
+import {
+	handleElements,
+} from "../scope/element-handle.js";
 import ScopeDom from "../../scopedom.js";
 
 const attrClassDefaultSymbol = Symbol('$attrClassDefault');
@@ -44,7 +47,7 @@ export class attrClass {
 		let defaultClasses = element.getAttribute('class') ?? '';
 		element[attrClassDefaultSymbol] = defaultClasses;
 		element[attrClassAbortSymbol] = { __proto__:null, abort:false };
-		let { runFn } = instance.elementExecExp(elementScopeCtrl,value,{ __proto__:null, $attribute, $original:defaultClasses },{ __proto__:null, run:false, useReturn:true });
+		let { runFn } = handleElements.elementExecExp(instance,elementScopeCtrl,value,{ __proto__:null, $attribute, $original:defaultClasses },{ __proto__:null, run:false, useReturn:true });
 		let obs = instance.scopeCtrl.signalCtrl.createObserver();
 		runFn = obs.wrapRecorder(runFn);
 		let computeFn = attrClass.attrClass_compute.bind(null,element,obs,runFn,defaultClasses);

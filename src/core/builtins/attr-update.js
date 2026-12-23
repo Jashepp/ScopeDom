@@ -18,6 +18,9 @@ import {
 import {
 	signalController, signalObserver, signalProxy, signalInstance, resolveSignal, signalSymb,
 } from "../signal.js";
+import {
+	handleElements,
+} from "../scope/element-handle.js";
 import ScopeDom from "../../scopedom.js";
 
 export class attrUpdate {
@@ -46,7 +49,7 @@ export class attrUpdate {
 			else continue;
 			if(expValue===null || expValue?.length===0) continue;
 			// Setup $update listener
-			let { runFn:updateCB } = instance.elementExecExp(elementScopeCtrl,expValue,{ __proto__:null, $attribute:attrName },{ __proto__:null, run:false });
+			let { runFn:updateCB } = handleElements.elementExecExp(instance,elementScopeCtrl,expValue,{ __proto__:null, $attribute:attrName },{ __proto__:null, run:false });
 			// Register events straight away
 			let evt = '$update'+(name2?.length>0?'-'+name2:'')+(type!==''?':'+type:'');
 			let removeListener = elementScopeCtrl.ctrl.$on(evt,updateCB,{},true);

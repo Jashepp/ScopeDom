@@ -21,6 +21,9 @@ import {
 import {
 	parseAttributes,
 } from "../attr-parse.js";
+import {
+	handleElements,
+} from "../scope/element-handle.js";
 import ScopeDom from "../../scopedom.js";
 
 export class builtinEvents {
@@ -56,7 +59,7 @@ export class builtinEvents {
 			let { attribute:$attribute } = attrib;
 			let raf = options.get('raf'), instant = options.get('instant'), pd = options.get('pd');
 			if(value?.length>0){
-				let { runFn:eventCB, firstScope } = instance.elementExecExp(elementScopeCtrl,value,{ __proto__:null, $attribute },{ __proto__:null, run:false });
+				let { runFn:eventCB, firstScope } = handleElements.elementExecExp(instance,elementScopeCtrl,value,{ __proto__:null, $attribute },{ __proto__:null, run:false });
 				let eventListener = builtinEvents.attrEvent_listener.bind(null,instance,element,raf,instant,pd,firstScope,eventCB,$attribute);
 				// Register events straight away
 				let removeListener = evtTarget ? evtBase[evtMethod](evtTarget,eventName,eventListener,{},true) : evtBase[evtMethod](eventName,eventListener,{},true);

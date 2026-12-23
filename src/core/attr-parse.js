@@ -3,6 +3,9 @@ import {
 	regexMatchAll, regexExec, regexMatchAllFirstGroup,
 	hasOwn,
 } from "./utils.js";
+import {
+	handleElements,
+} from "./scope/element-handle.js";
 
 /**
  * Default values for scope element attributes.
@@ -184,7 +187,7 @@ export class parseAttributes {
 		if(parseOptions.emptyTrue && (opt?.value==='' || opt?.value===null)) optValue = true;
 		else if(!parseOptions.runExp && opt?.value?.length>0) optValue = opt.value;
 		else if(parseOptions.runExp && opt?.value?.length>0){
-			let { result } = instance.elementExecExp(instance.elementScopeCtrl(element),opt.value,{ $attribute:opt.attribute },{ silentHas:true, useReturn:true });
+			let { result } = handleElements.elementExecExp(instance,handleElements.elementScopeCtrl(instance,element),opt.value,{ $attribute:opt.attribute },{ silentHas:true, useReturn:true });
 			if(typeof result!==void 0) optValue = result;
 		}
 		return { value:optValue, raw:opt?.value, attribOption:opt, isDefault };

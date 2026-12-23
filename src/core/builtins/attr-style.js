@@ -18,6 +18,9 @@ import {
 import {
 	signalController, signalObserver, signalProxy, signalInstance, resolveSignal, signalSymb,
 } from "../signal.js";
+import {
+	handleElements,
+} from "../scope/element-handle.js";
 import ScopeDom from "../../scopedom.js";
 
 const attrStyleDefaultSymbol = Symbol('$attrStyleDefault');
@@ -41,7 +44,7 @@ export class attrStyle {
 		let defaultStyles = element.getAttribute('style') ?? '';
 		element[attrStyleDefaultSymbol] = defaultStyles;
 		element[attrStyleAbortSymbol] = { __proto__:null, abort:false };
-		let { runFn } = instance.elementExecExp(elementScopeCtrl,value,{ __proto__:null, $attribute, $original:defaultStyles },{ __proto__:null, run:false, useReturn:true });
+		let { runFn } = handleElements.elementExecExp(instance,elementScopeCtrl,value,{ __proto__:null, $attribute, $original:defaultStyles },{ __proto__:null, run:false, useReturn:true });
 		let obs = instance.scopeCtrl.signalCtrl.createObserver();
 		runFn = obs.wrapRecorder(runFn);
 		let computeState = { __proto__:null, currentProps:[] };

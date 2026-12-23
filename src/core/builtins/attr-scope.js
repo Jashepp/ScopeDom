@@ -21,6 +21,9 @@ import {
 import {
 	parseAttributes,
 } from "../attr-parse.js";
+import {
+	handleElements,
+} from "../scope/element-handle.js";
 import ScopeDom from "../../scopedom.js";
 
 export class attrScope {
@@ -59,18 +62,18 @@ export class attrScope {
 		// New Scope
 		if(exp!==null){
 			// Run new scope expression normally, with parent scope
-			let { result } = instance.elementExecExp(elementScopeCtrl,exp,extra,expOpts);
+			let { result } = handleElements.elementExecExp(instance,elementScopeCtrl,exp,extra,expOpts);
 			result = result ? Object(result) : void 0;
 			let originalScopeCtrl = elementScopeCtrl; // Use originalScopeCtrl as $scopeParent
 			if(isolated) instance.elementIsolatedScopes.add(element);
-			if(isolated) elementScopeCtrl = instance.elementNewIsolatedScopeCtrl(element,result||void 0,originalScopeCtrl,true);
-			else elementScopeCtrl = instance.elementNewScopeCtrl(element,result||void 0,originalScopeCtrl,true);
+			if(isolated) elementScopeCtrl = handleElements.elementNewIsolatedScopeCtrl(instance,element,result||void 0,originalScopeCtrl,true);
+			else elementScopeCtrl = handleElements.elementNewScopeCtrl(instance,element,result||void 0,originalScopeCtrl,true);
 		}
 		// Run Named Scope Controller
 		if(scopeNamedAttrib){
 			expOpts = { __proto__:null, ...expOpts, fnThis:null, useReturn:false }; // fnThis:null sets 'this' as proxy
 			exp = `instance.handleScopeCtrlFn(this,ctrlFn);`;
-			instance.elementExecExp(elementScopeCtrl,exp,{ __proto__:null, instance, ctrlFn },expOpts);
+			handleElements.elementExecExp(instance,elementScopeCtrl,exp,{ __proto__:null, instance, ctrlFn },expOpts);
 		}
 	}
 	

@@ -27,6 +27,9 @@ import {
 import {
 	parseAttributes, scopeElementAttribDefaults, scopeElementAttribOptionDefaults
 } from "./core/attr-parse.js";
+import {
+	handleElements,
+} from "./core/scope/element-handle.js";
 
 /**
  * ScopeDom turns standard HTML attributes into reactive, scoped expressions using
@@ -918,169 +921,6 @@ class ScopeDom {
 		}
 	}
 	
-	// New Scope Controller
-	
-	/**
-	 * Create a new scopeElementController for an element.
-	 * 
-	 * @param {HTMLElement} element The element
-	 * @param {scopeBase|object|null} [newScope] The new or existing scopeController
-	 * @param {scopeController} [parentScopeCtrl] The parent scopeController
-	 * @param {boolean} [insertCache=true] Insert into scopeElementController cache
-	 * @returns {scopeElementController} The new scopeElementController
-	 */
-	elementNewScopeCtrl(element,newScope=void 0,parentScopeCtrl=this.scopeCtrl,insertCache=true){
-		if(parentScopeCtrl instanceof scopeElementController) parentScopeCtrl = parentScopeCtrl.ctrl;
-		let scopeCtrl = new scopeController(newScope,parentScopeCtrl.eventTarget,parentScopeCtrl,false,this);
-		let elementScopeCtrl = new scopeElementController(element,null,scopeCtrl);
-		if(insertCache) this.cacheElementScopeCtrls.set(element,elementScopeCtrl);
-		return elementScopeCtrl;
-	}
-	
-	/**
-	 * Create a new isolated scopeController for an element.
-	 * 
-	 * @param {HTMLElement} element The element
-	 * @param {scopeBase|object|null} [newScope] The new or existing scopeController
-	 * @param {scopeController} [parentScopeCtrl] The parent scopeController
-	 * @param {boolean} [insertCache=true] Insert into scopeElementController cache
-	 * @returns {scopeElementController} The new scopeElementController
-	 */
-	elementNewIsolatedScopeCtrl(element,newScope=void 0,parentScopeCtrl=this.scopeCtrl,insertCache=true){
-		if(parentScopeCtrl instanceof scopeElementController) parentScopeCtrl = parentScopeCtrl.ctrl;
-		let scopeCtrl = new scopeController(newScope,null,parentScopeCtrl,true,this);
-		let elementScopeCtrl = new scopeElementController(element,null,scopeCtrl);
-		if(insertCache) this.cacheElementScopeCtrls.set(element,elementScopeCtrl);
-		return elementScopeCtrl;
-	}
-	
-	/**
-	 * This creates an alias to a different element, so any scopeElementController lookups on this new element, will return the scopeElementController for the original element.
-	 * 
-	 * Useful for DOM element swapping ($if:dom for example).
-	 * It also aliases element extra scopes & element isolated scopes.
-	 * 
-	 * @param {HTMLElement} toElement The new element to set alias for
-	 * @param {HTMLElement} fromElement The original element to alias from
-	 */
-	elementScopeSetAlias(toElement,fromElement){
-		// Alias element scopes: add fromElement to toElement's extra scope list (so variable resolution walks to fromElement)
-		let toScopeList = this.elementExtraScopes.get(toElement);
-		if(!toScopeList) this.elementExtraScopes.set(toElement,[fromElement]);
-		else if(toScopeList.indexOf(fromElement)===-1) toScopeList.push(fromElement);
-		// Propagate isolation: if fromElement is isolated, make toElement isolated too (prevents ancestor scope leakage)
-		let fromIsolated = this.elementIsolatedScopes.has(fromElement);
-		let toIsolated = this.elementIsolatedScopes.has(toElement);
-		if(fromIsolated && !toIsolated) this.elementIsolatedScopes.add(toElement);
-		// Scope controller: if toElement has no controller yet, create one that delegates to fromElement's controller
-		let fromScopeCtrl = this.cacheElementScopeCtrls.get(fromElement);
-		let toScopeCtrl = this.cacheElementScopeCtrls.has(toElement);
-		if(fromScopeCtrl && !toScopeCtrl){
-			let eCtrl = new scopeElementController(toElement,void 0,fromScopeCtrl);
-			this.cacheElementScopeCtrls.set(toElement,eCtrl);
-		}
-	}
-	
-	/**
-	 * Create or re-use scopeElementController for this element.
-	 * 
-	 * @param {HTMLElement} element The element to create a scopeElementController for
-	 * @param {boolean} [useCache=true] Use cached scopeElementController
-	 * @param {boolean} [findParent=true] Include parent controller for scopeElementController
-	 * @param {scopeBase|object|null} [newScope] Scope passed to scopeElementController
-	 * @returns {scopeElementController} The new or existing scopeElementController
-	 */
-	elementScopeCtrl(element,useCache=true,findParent=true,newScope=null){
-		if(useCache && this.cacheElementScopeCtrls.has(element)) return this.cacheElementScopeCtrls.get(element);
-		let parentCtrl = findParent ? this.elementFindParentScopeCtrl(element) : null;
-		if(parentCtrl && parentCtrl.element===element) return parentCtrl;
-		if(!parentCtrl && findParent) parentCtrl = this.scopeCtrl;
-		let ctrl = new scopeElementController(element,newScope,parentCtrl);
-		if(useCache) this.cacheElementScopeCtrls.set(element,ctrl);
-		return ctrl;
-	}
-	
-	/**
-	 * Find the closest parent scopeElementController for an element.
-	 * 
-	 * @param {HTMLElement} element The element
-	 * @returns {scopeElementController|null} The parent scope controller or null
-	 */
-	elementFindParentScopeCtrl(element){
-		for(let e=element; e; e=e.parentNode){
-			if(!this.cacheConnectedNodes.has(e) && element.nodeType!==textNodeType) return;
-			if(this.cacheElementScopeCtrls.has(e)) return this.cacheElementScopeCtrls.get(e);
-		}
-	}
-	
-	/**
-	 * Execute an expression on an element via scopeElementController.
-	 * 
-	 * @param {scopeElementController} elementScopeCtrl The scopeElementController
-	 * @param {string} expression The expression to execute
-	 * @param {object|null} [extra=null] Extra scopes (handy for plugins)
-	 * @param {object} [options] execExpression options
-	 * @returns {execExpResult} execExpression result (runFn + getScopes + setScopes + proxy)
-	 */
-	elementExecExp(elementScopeCtrl,expression,extra=null,options={}){
-		let extraScopes = extra?[extra]:[], elementScopes = this.getElementScopes(elementScopeCtrl.element);
-		let { globalContext, documentContext, signalProxyAll } = this.options;
-		options = { __proto__:null, globalsHide:!globalContext, hideDocument:!documentContext, useSignalProxy:!!signalProxyAll, ...options };
-		return elementScopeCtrl.execElementExpression(expression,extraScopes,elementScopes,options);
-	}
-	
-	/**
-	 * Get all element extra scopes for an element.
-	 * 
-	 * @param {HTMLElement} element The element
-	 * @param {Array<object>} [eScopes] Accumulator array (internal use)
-	 * @returns {Array<object>} Array of [element, scopesArray] pairs
-	 */
-	getElementScopes(element,eScopes=[]){
-		for(let e=element; e; e=e.parentNode){
-			let isolated = this.elementIsolatedScopes.has(e) ? e : null;
-			if(this.elementExtraScopes.has(e)) eScopes.push([e,this.resolveElementScopes(e,isolated)]);
-			if(isolated) break;
-		}
-		return eScopes;
-	}
-	
-	/**
-	 * Resolve element scopes recursively (used by getElementScopes).
-	 * 
-	 * @param {HTMLElement} key The key/element
-	 * @param {HTMLElement|null} [isolated=null] The isolated element
-	 * @param {Set<HTMLElement>} [uniqueKeys] Set of unique keys to prevent recursion
-	 * @param {Array<object>} [list] Internal accumulator list
-	 * @returns {Array<object>} Resolved scopes list
-	 */
-	resolveElementScopes(key,isolated=null,uniqueKeys=new Set([key]),list=[]){
-		let arr = this.elementExtraScopes.get(key), isolatedParent = isolated?.parentNode;
-		for(let i=0,l=arr.length; i<l; i++){
-			let item = arr[i];
-			// Item is a node/element - flatten into its own scope list
-			if(item instanceof nodeProto.constructor){
-				// Isolated scoping: only include items that are a child or sibling of the isolated element
-				// Prevents isolated scopes from pulling in ancestor scopes unintentionally
-				if(isolated){
-					let isChildOrSibling = false;
-					for(let e=item; e; e=e.parentNode) if(e===isolated || e===isolatedParent){ isChildOrSibling=true; break; }
-					if(!isChildOrSibling) continue;
-				}
-				// Prevent endless recursion on circular extraScope references
-				if(uniqueKeys.has(item)) continue;
-				// Ignore non-scope nodes/elements in the scope list
-				if(!this.elementExtraScopes.has(item)) continue;
-				uniqueKeys.add(item);
-				// Tail-recursive flatten
-				list = list.concat(this.resolveElementScopes(item,isolated,uniqueKeys));
-			}
-			// Item is already a non-element scope object - use directly
-			else list.push(item);
-		}
-		return list;
-	}
-	
 	// Handle connect & disconnect
 	
 	/**
@@ -1111,28 +951,6 @@ class ScopeDom {
 	}
 	
 	/**
-	 * Gets signal for given key/variable expression. If it doesnt exist, it creates one.
-	 * Useful for making sure a variable exists, to be usable elsewhere.
-	 * 
-	 * @param {Element} element Element for elementScopeController instance
-	 * @param {string} key Expression (scope variable name)
-	 * @returns {object} { signal, expFn } expFn is an expression function that returns the expression's result.
-	 */
-	ensureExpressionSignal(element,key){
-		let elementScopeCtrl = this.elementScopeCtrl(element);
-		let { runFn:expFn } = this.elementExecExp(elementScopeCtrl,`${key}`,null,{ __proto__:null, run:false, useReturn:true, useSignalProxy:true, returnSignals:true });
-		let signal = resolveSignal(expFn(),null,true);
-		if(!signal){
-			signal = this.scopeCtrl.signalCtrl.createSignal();
-			let { runFn } = this.elementExecExp(elementScopeCtrl,`${key}=$$signal`,null,{ __proto__:null, run:false, useReturn:true, useSignalProxy:true, returnSignals:true, argument:'$$signal' });
-			let result = runFn(signal);
-			if(result!==signal) signal = null;
-		}
-		signal.record();
-		return { signal, expFn };
-	}
-	
-	/**
 	 * Trigger connect for an element - handles all attribute processing.
 	 * 
 	 * @param {HTMLElement} element The element being connected
@@ -1140,7 +958,7 @@ class ScopeDom {
 	triggerElementConnect(element){
 		let attribs = parseAttributes.elementAttribs(this,element);
 		if(!attribs || attribs.size===0) return;
-		let elementScopeCtrl = this.elementScopeCtrl(element);
+		let elementScopeCtrl = handleElements.elementScopeCtrl(this,element);
 		// Handle built-in attributes
 		let pass = this.builtinAttribs.onConnect(element,attribs,elementScopeCtrl);
 		if(pass===false) return;
@@ -1157,7 +975,7 @@ class ScopeDom {
 		if(!this.cacheConnectedNodes.has(element)) return;
 		let attribs = parseAttributes.elementAttribs(this,element,true,false);
 		if(!attribs || attribs.size===0) return;
-		let elementScopeCtrl = this.elementScopeCtrl(element);
+		let elementScopeCtrl = handleElements.elementScopeCtrl(this,element);
 		// Handle built-in attributes
 		let pass = this.builtinAttribs.onDisconnect(element,attribs,elementScopeCtrl);
 		if(pass===false) return;
@@ -1302,7 +1120,7 @@ class ScopeDom {
 				if(!e.isConnected) continue;
 				let attribs = parseAttributes.elementAttribs(this,e);
 				if(!attribs || attribs.size===0) continue;
-				try{ onConnect(new pluginOnElementPlug(this,e,this.elementScopeCtrl(e),attribs)); }catch(err){ console.error(err); }
+				try{ onConnect(new pluginOnElementPlug(this,e,handleElements.elementScopeCtrl(this,e),attribs)); }catch(err){ console.error(err); }
 			}
 		}
 	}
@@ -1418,6 +1236,7 @@ Object.assign(ScopeDom,{
 	pluginOnElementPlug,
 	pluginOnElementExpression,
 	parseAttributes,
+	handleElements,
 });
 
 ScopeDom.setupScriptTag();

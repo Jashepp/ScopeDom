@@ -193,7 +193,7 @@ export class pluginParse {
 	 * @param {Object} attrib The ScopeDom parsed attributes object
 	 */
 	#configureParse(plugInfo,attrib){
-		let { instance } = this, { parseAttributes } = this.ScopeDom;
+		let { instance } = this, { parseAttributes, handleElements } = this.ScopeDom;
 		let { element, elementScopeCtrl } = plugInfo;
 		// Setup Options
 		let attributeOptions = parseAttributes.elementAttribOptionsWithDefaults(instance,element,attrib);
@@ -217,7 +217,7 @@ export class pluginParse {
 		let expressionOption = parseAttributes.elementAttribParseOption(instance,element,attributeOptions,'exp',{ default:null, emptyTrue:false, runExp:false }); // $parse:exp
 		if(expressionOption.value?.length>0){
 			// Execute the custom expression format to get the regex pattern string
-			let { result:formattedResult } = instance.elementExecExp(elementScopeCtrl,expressionOption.value,null,{ silentHas:true, useReturn:true });
+			let { result:formattedResult } = handleElements.elementExecExp(instance,elementScopeCtrl,expressionOption.value,null,{ silentHas:true, useReturn:true });
 			// If the result is cached, use the cached regex
 			if(typeof formattedResult==='string' && this.#expressionRegexCache.has(formattedResult)) formattedResult = this.#expressionRegexCache.get(formattedResult);
 			if(typeof formattedResult==='string'){
@@ -513,6 +513,7 @@ export class pluginParse {
 	 * @param {Object} targetNodes The targets to be parsed (nodes and attributes)
 	 */
 	#parseTargets(state,targetNodes){
+		let { instance } = this, { handleElements } = this.ScopeDom;
 		let { parseNodes, attributeParseMap, options } = state;
 		let { expressionRegex } = options;
 		let { targetNodes:pendingTargetNodes, targetAttribs:pendingTargetAttribs } = targetNodes;
@@ -541,7 +542,7 @@ export class pluginParse {
 					const fragment = document.createDocumentFragment();
 					for(let n of targetNodes){
 						fragment.appendChild(n);
-						this.instance.elementScopeSetAlias(n,e);
+						handleElements.elementScopeSetAlias(instance,n,e);
 					}
 					e.replaceWith(fragment);
 				}
@@ -644,8 +645,9 @@ export class pluginParse {
 	 * @returns {Object} The execution result
 	 */
 	#executeExpression(element,node,exp,signalObs){
-		let eCtrl = this.instance.elementScopeCtrl(node);
-		let exec = this.instance.elementExecExp(eCtrl,exp,{ __proto__:null, $node:node, $expression:exp, $parseRoot:element },{ silentHas:true, useReturn:true, run:false });
+		let { instance } = this, { handleElements } = this.ScopeDom;
+		let eCtrl = handleElements.elementScopeCtrl(instance,node);
+		let exec = handleElements.elementExecExp(instance,eCtrl,exp,{ __proto__:null, $node:node, $expression:exp, $parseRoot:element },{ silentHas:true, useReturn:true, run:false });
 		if(signalObs) exec.runFn = signalObs.wrapRecorder(exec.runFn);
 		return exec;
 	}
@@ -764,6 +766,7 @@ export class pluginParse {
 	 * @param {Object} signalObs The signal observer for tracking updates
 	 */
 	#updateTextNode(node,result,obj,state,updateIndex,signalObs){
+		let { instance } = this, { handleElements } = this.ScopeDom;
 		let { options } = state;
 		if(result instanceof Promise){
 			if(updateIndex===0){
@@ -794,8 +797,8 @@ export class pluginParse {
 		// If textnode is not visible, some browsers (FF) remove it, so anchor it with comment
 		let visible = isTextNodeSolid(result);
 		if(!visible && !obj.anchor){
-			obj.anchor = document.createComment(` Parse-Anchor ${this.instance.dev?obj.original:''} `);
-			this.instance.elementScopeSetAlias(obj.anchor,node);
+			obj.anchor = document.createComment(` Parse-Anchor ${instance.dev?obj.original:''} `);
+			handleElements.elementScopeSetAlias(instance,obj.anchor,node);
 			node.parentNode.insertBefore(obj.anchor,node.nextSibling);
 		}
 		let current = node.data;

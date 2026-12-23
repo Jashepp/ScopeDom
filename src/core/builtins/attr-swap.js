@@ -18,6 +18,9 @@ import {
 import {
 	signalController, signalObserver, signalProxy, signalInstance, resolveSignal, signalSymb,
 } from "../signal.js";
+import {
+	handleElements,
+} from "../scope/element-handle.js";
 import ScopeDom from "../../scopedom.js";
 
 export class attrSwap {
@@ -34,7 +37,7 @@ export class attrSwap {
 	 */
 	static attrSwap(instance,element,attribs){
 		let anchor = document.createComment(` Template-Swap-Anchor ${instance.dev?element.cloneNode(false).outerHTML:''} `);
-		instance.elementScopeSetAlias(anchor,element);
+		handleElements.elementScopeSetAlias(instance,anchor,element);
 		element.parentNode.replaceChild(anchor,element);
 		instance.onElementLoaded(anchor,attrSwap.attrSwap_onElementLoaded.bind(null,element,attribs,anchor));
 	}

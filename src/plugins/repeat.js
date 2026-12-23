@@ -200,7 +200,7 @@ export class pluginRepeat {
 	 *   undefined when configuration is aborted (re-forwards to #reconfigureRepeat, or the template has no content)
 	 */
 	#configureRepeat(plugInfo,attrib){
-		let { ScopeDom, instance, isElementLoaded } = this, { parseAttributes } = this.ScopeDom;
+		let { ScopeDom, instance, isElementLoaded } = this, { parseAttributes, handleElements } = this.ScopeDom;
 		let { element, elementScopeCtrl, attribs } = plugInfo;
 		let { isDefault, attribute, nameKey, nameParts, value } = attrib;
 		// Re-use State - If state already exists, re-setup instead
@@ -328,12 +328,12 @@ export class pluginRepeat {
 			// Fallback elementAnchor - Use anchorStart as fallback
 			if(useElementOption===mainTemplate || mainTemplate.parentNode!==anchorStart.parentNode) elementAnchor = anchorStart;
 			// Set up scope aliasing
-			if(elementAnchor!==element) instance.elementScopeSetAlias(elementAnchor,element,true);
+			if(elementAnchor!==element) handleElements.elementScopeSetAlias(instance,elementAnchor,element,true);
 			// Mark state as ready
 			state.ready = true;
 			state.elementAnchor = elementAnchor;
 			this.#stateMap.set(elementAnchor,state);
-			state.scopeCtrl = instance.elementScopeCtrl(elementAnchor);
+			state.scopeCtrl = handleElements.elementScopeCtrl(instance,elementAnchor);
 			// Check Connected - Verify anchor connectivity
 			if(!anchorStart.isConnected || !anchorEnd.isConnected || !elementAnchor.isConnected){ state.connected=false; }
 			if(state.connected){
@@ -421,7 +421,8 @@ export class pluginRepeat {
 	 */
 	#executeExpression(plugInfo,exp,useReturn=true,extra=null,signalObs=null){
 		if(!(exp?.length>0)) return null;
-		let exec = this.instance.elementExecExp(plugInfo.elementScopeCtrl,exp,{ __proto__:null, $expression:exp, ...extra },{ silentHas:true, useReturn, run:false });
+		let { instance } = this, { handleElements } = this.ScopeDom;
+		let exec = handleElements.elementExecExp(instance,plugInfo.elementScopeCtrl,exp,{ __proto__:null, $expression:exp, ...extra },{ silentHas:true, useReturn, run:false });
 		if(signalObs) exec.runFn = signalObs.wrapRecorder(exec.runFn);
 		return exec;
 	}
@@ -492,7 +493,7 @@ export class pluginRepeat {
 	 * @param {any} execResult The expression result to iterate over for DOM rendering
 	 */
 	#handleRepeatDOM(plugInfo,state,callUpdateIndex,execResult){
-		let { instance } = this;
+		let { instance } = this, { handleElements } = this.ScopeDom;
 		let { element } = plugInfo;
 		let { options, mainTemplate, elementAnchor, anchorStart, anchorEnd, itemsArr:oldItemsArr, domArr:oldDomArr, anchorArr:oldAnchorArr, domCache, updateIndex } = state;
 		let { keyNameOption, itemNameOption, scopeNameOption, cacheListOption:cacheLimit } = options;
@@ -601,7 +602,7 @@ export class pluginRepeat {
 			if(!nodes || nodes.length===0){
 				nodes = Array.from(mainTemplate.content.cloneNode(true).childNodes);
 				// Alias cloned node scopes to the elementAnchor so they resolve variables correctly
-				if(anchorStart.parentNode!==elementAnchor) for(let e of nodes) instance.elementScopeSetAlias(e,elementAnchor);
+				if(anchorStart.parentNode!==elementAnchor) for(let e of nodes) handleElements.elementScopeSetAlias(instance,e,elementAnchor);
 			}
 			domArr[i] = nodes;
 			// Anchor comment node: unique data per item, dev mode includes key info for debugging

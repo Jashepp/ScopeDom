@@ -21,6 +21,9 @@ import {
 import {
 	parseAttributes,
 } from "../attr-parse.js";
+import {
+	handleElements,
+} from "../scope/element-handle.js";
 import ScopeDom from "../../scopedom.js";
 
 export class builtinLifecycle {
@@ -43,7 +46,7 @@ export class builtinLifecycle {
 		let { attribute:$attribute } = attrib;
 		let raf = options.get('raf'), instant = options.get('instant');
 		if(value?.length>0){
-			let { runFn:connectCB } = instance.elementExecExp(elementScopeCtrl,value,{ __proto__:null, $attribute },{ __proto__:null, run:false });
+			let { runFn:connectCB } = handleElements.elementExecExp(instance,elementScopeCtrl,value,{ __proto__:null, $attribute },{ __proto__:null, run:false });
 			onReadyQueue.push(builtinLifecycle.attrConnect_onReady.bind(null,element,$attribute,raf,instant,connectCB));
 		}
 	}
@@ -79,7 +82,7 @@ export class builtinLifecycle {
 		if(value===null) value = parseAttributes.elementAttribFallbackOptionValue(instance,attrib,['raf','instant']);
 		let raf = options.get('raf'), instant = options.get('instant');
 		if(value?.length>0){
-			let { runFn:disconnectCB } = instance.elementExecExp(elementScopeCtrl,value,{ __proto__:null, $attribute },{ __proto__:null, run:false });
+			let { runFn:disconnectCB } = handleElements.elementExecExp(instance,elementScopeCtrl,value,{ __proto__:null, $attribute },{ __proto__:null, run:false });
 			if(raf && !timing.isDuringRAF) timing.requestAnimation(disconnectCB);
 			else if(instant || timing.isDuringRAF) disconnectCB();
 			else timing.deferTask(disconnectCB);

@@ -396,8 +396,9 @@ export class pluginIf {
 	 * @returns {Object} The execution result
 	 */
 	#executeExpression(element,expression,useReturn=true,extraProps=null,signalObs){
-		let eCtrl = this.instance.elementScopeCtrl(element);
-		let exec = this.instance.elementExecExp(eCtrl,expression,{ __proto__:null, $expression:expression, ...extraProps },{ silentHas:true, useReturn, run:false });
+		let { instance } = this, { handleElements } = this.ScopeDom;
+		let eCtrl = handleElements.elementScopeCtrl(instance,element);
+		let exec = handleElements.elementExecExp(instance,eCtrl,expression,{ __proto__:null, $expression:expression, ...extraProps },{ silentHas:true, useReturn, run:false });
 		if(signalObs) exec.runFn = signalObs.wrapRecorder(exec.runFn);
 		return exec;
 	}
@@ -495,6 +496,7 @@ export class pluginIf {
 	 * @param {any} result The evaluated expression result to process
 	 */
 	#handleResult(plugInfo,attrib,state,expression,updateIndex,performMatch,updateDependents,result){
+		let { instance } = this, { handleElements } = this.ScopeDom;
 		let { signalObs, ifAttributeValue, ifElseAttributeValue, ifMatchAttributeValue, ifCaseAttributeValue, isTemplate, execMatch, options:{ matchOnce, defaultValue } } = state;
 		// Ignore old results: skip if a newer result already superseded this one
 		if(state.updateIndex>updateIndex) return;
@@ -539,7 +541,7 @@ export class pluginIf {
 				if(ifMatch===null) ifMatch = `this`;
 				// Execute the match expression with fnThis=null so 'this' becomes the proxy in expressions.
 				// This is required for $if-match:once promise handling (matchOnce guards re-eval).
-				execMatch = state.execMatch = this.instance.elementExecExp(this.instance.elementScopeCtrl(matchElement),ifMatch,{ __proto__:null, $expression:ifMatch },{ silentHas:true, useReturn:true, run:false, fnThis:null });
+				execMatch = state.execMatch = handleElements.elementExecExp(instance,handleElements.elementScopeCtrl(instance,matchElement),ifMatch,{ __proto__:null, $expression:ifMatch },{ silentHas:true, useReturn:true, run:false, fnThis:null });
 				if(signalObs) execMatch.runFn = signalObs.wrapRecorder(execMatch.runFn);
 			}
 			matchResult = execMatch.result;
@@ -707,7 +709,7 @@ export class pluginIf {
 	 * @param {boolean} nowShowing Element should currently be shown (`true`) or hidden (`false`)
 	 */
 	#handleRegularIfResult(plugInfo,attrib,state,expression,callUpdateIndex,nowShowing){
-		let { instance, isElementLoaded } = this;
+		let { instance, isElementLoaded } = this, { handleElements } = this.ScopeDom;
 		let { element } = plugInfo;
 		let { attribute } = attrib;
 		let { showing:wasShowing, options, anchor, defaultDisplay, onShowExec, onHideExec, updateIndex } = state;
@@ -739,7 +741,7 @@ export class pluginIf {
 			// Show
 			if(resultChanged && nowShowing){
 				if(anchor.isConnected){
-					instance.elementScopeSetAlias(element,anchor);
+					handleElements.elementScopeSetAlias(instance,element,anchor);
 					anchor.replaceWith(element);
 				}
 				if(onShowExec) onShowExec.runFn();
@@ -748,7 +750,7 @@ export class pluginIf {
 			if(resultChanged && !nowShowing){
 				if(!anchor.$pluginIfElement) anchor.$pluginIfElement = element;
 				if(element.isConnected){
-					instance.elementScopeSetAlias(anchor,element);
+					handleElements.elementScopeSetAlias(instance,anchor,element);
 					element.replaceWith(anchor);
 				}
 				if(onHideExec) onHideExec.runFn();
@@ -788,7 +790,7 @@ export class pluginIf {
 	 * @param {boolean} nowShowing Template content should currently be shown (`true`) or hidden (`false`)
 	 */
 	#handleTemplateIfResult(plugInfo,attrib,state,expression,callUpdateIndex,nowShowing){
-		let { instance, isElementLoaded } = this;
+		let { instance, isElementLoaded } = this, { handleElements } = this.ScopeDom;
 		let { element } = plugInfo;
 		let { attribute } = attrib;
 		let { showing:wasShowing, options, onShowExec, onHideExec } = state;
@@ -848,7 +850,7 @@ export class pluginIf {
 			if(!tplNodes) tplNodes = state.tplNodes = new Set();
 			for(let n of Array.from(element.content.cloneNode(true).childNodes)){
 				tplNodes.add(n);
-				instance.elementScopeSetAlias(n,element);
+				handleElements.elementScopeSetAlias(instance,n,element);
 			}
 		}
 		// Setup tplDefaultDisplay
@@ -879,7 +881,7 @@ export class pluginIf {
 				// Insert Nodes
 				let docFragment = document.createDocumentFragment();
 				for(let n of tplNodes){
-					instance.elementScopeSetAlias(n,element);
+					handleElements.elementScopeSetAlias(instance,n,element);
 					docFragment.appendChild(n);
 				}
 				tplAnchorEnd.parentNode.insertBefore(docFragment,tplAnchorEnd);
@@ -908,7 +910,7 @@ export class pluginIf {
 					// Insert Nodes
 					let docFragment = document.createDocumentFragment();
 					for(let n of tplNodes){
-						instance.elementScopeSetAlias(n,element);
+						handleElements.elementScopeSetAlias(instance,n,element);
 						docFragment.appendChild(n);
 					}
 					tplAnchorEnd.parentNode.insertBefore(docFragment,tplAnchorEnd);

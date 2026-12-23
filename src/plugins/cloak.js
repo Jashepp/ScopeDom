@@ -67,7 +67,7 @@ export class pluginCloak {
 	 * @param {Map<string, Object>} plugInfo.attribs The ScopeDom parsed attributes of the element
 	 */
 	onConnect(plugInfo){
-		let { ScopeDom, instance } = this, { parseAttributes } = this.ScopeDom;
+		let { ScopeDom, instance } = this, { parseAttributes, handleElements } = this.ScopeDom;
 		let { element, elementScopeCtrl, attribs } = plugInfo;
 		if(element.nodeName==='TEMPLATE' || !element.isConnected) return;
 		if(!attribs || attribs.size===0 || !attribs.has('cloak')) return;
@@ -108,10 +108,10 @@ export class pluginCloak {
 			state.anchor = anchor = document.createComment(` Cloak-Anchor ${instance.dev?element.cloneNode(false).outerHTML:''} `);
 			state.scope.$anchor = anchor;
 			state.scope.loaded = instance.isElementLoaded.bind(instance,anchor,false,false);
-			instance.elementScopeSetAlias(anchor,element);
+			handleElements.elementScopeSetAlias(instance,anchor,element);
 			element.replaceWith(anchor);
 			if(domSwap) this.#removeAttribs(element,attrib,attribOpts);
-			anchorScopeCtrl = state.anchorScopeCtrl = this.instance.elementScopeCtrl(anchor);
+			anchorScopeCtrl = state.anchorScopeCtrl = handleElements.elementScopeCtrl(this.instance,anchor);
 		}
 		// Register Events
 		if(updateEvent?.length>0) this.#registerEventRemoval(element,elementScopeCtrl.ctrl.$on(updateEvent,runExpFn,{ capture:false, passive:true },true));
@@ -188,7 +188,7 @@ export class pluginCloak {
 	 * @param {boolean} [removeAttrib=true] Remove cloak attributes from the element (true by default)
 	 */
 	#unCloak(plugInfo,attrib,removeAttrib=true){
-		let { instance } = this;
+		let { instance } = this, { handleElements } = this.ScopeDom;
 		let { element } = plugInfo;
 		// DOM Swap
 		let state = this.#stateMap.get(element);
@@ -206,14 +206,14 @@ export class pluginCloak {
 		// Template Swap $cloak:swap
 		if(tplSwap && anchor?.isConnected && !element.isConnected){
 			for(let e of Array.from(element.content.cloneNode(true).childNodes)){
-				instance.elementScopeSetAlias(e,anchor);
+				handleElements.elementScopeSetAlias(instance,e,anchor);
 				anchor.parentNode.insertBefore(e,anchor);
 			}
 			anchor.parentNode.removeChild(anchor);
 		}
 		// Swap DOM
 		else if(anchor?.isConnected && !element.isConnected){
-			instance.elementScopeSetAlias(element,anchor);
+			handleElements.elementScopeSetAlias(instance,element,anchor);
 			anchor.replaceWith(element);
 		}
 	}
@@ -234,7 +234,7 @@ export class pluginCloak {
 	 * Runs an expression and handles the result.
 	 * 
 	 * Executes the expression against the scope, then calls #unCloak on truthy results
-	 * and triggers onShowEvent if registered. Delegates to instance.elementExecExp with silentHas:true.
+	 * and triggers onShowEvent if registered. Delegates to handleElements.elementExecExp with silentHas:true.
 	 * 
 	 * @private
 	 * @param {Object} plugInfo Information about the plugin connection (contains element, elementScopeCtrl)
@@ -244,15 +244,15 @@ export class pluginCloak {
 	 * @returns {any} The raw expression result (truthy -> element is uncovered; falsy -> kept cloaked)
 	 */
 	#runExpression(plugInfo,attrib,state,exp){
-		let { instance } = this;
+		let { instance } = this, { handleElements } = this.ScopeDom;
 		let { element, elementScopeCtrl } = plugInfo;
 		let { anchorScopeCtrl, onShowEvent, scope } = state;
 		if(!this.#stateMap.has(element)) return true;
 		// Run Expression
-		let { result } = instance.elementExecExp(anchorScopeCtrl||elementScopeCtrl,exp,scope,{ silentHas:true, useReturn:true, run:true });
+		let { result } = handleElements.elementExecExp(instance,anchorScopeCtrl||elementScopeCtrl,exp,scope,{ silentHas:true, useReturn:true, run:true });
 		if(result){
 			this.#unCloak(plugInfo,attrib,true);
-			if(onShowEvent?.length>0) instance.elementExecExp(elementScopeCtrl,onShowEvent,scope,{ silentHas:true, useReturn:false, run:true });
+			if(onShowEvent?.length>0) handleElements.elementExecExp(instance,elementScopeCtrl,onShowEvent,scope,{ silentHas:true, useReturn:false, run:true });
 		}
 		return result;
 	}
