@@ -32,6 +32,7 @@ export class attrSwap {
 	 * callback to swap in the template contents (or a wrapper element if $swap has a value).
 	 * No other built-in or plugin attributes are processed on the template element.
 	 * 
+	 * @param {ScopeDom} instance The ScopeDom instance
 	 * @param {HTMLElement} element The template element to swap
 	 * @param {Map<string,scopeElementAttribDefaults>} attribs Parsed ScopeDom attributes Map
 	 */

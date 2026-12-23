@@ -32,6 +32,7 @@ export class attrStyle {
 	/**
 	 * $style attribute handler: update css properties from expression result.
 	 * 
+	 * @param {ScopeDom} instance The ScopeDom instance
 	 * @param {HTMLElement} element The element
 	 * @param {scopeElementAttribDefaults} attrib The $style attribute definition
 	 * @param {scopeElementController} elementScopeCtrl The scope element controller
@@ -65,6 +66,7 @@ export class attrStyle {
 	 * attrStyle setup. If the default was empty, removes the `style` attribute entirely.
 	 * Sets the abort flag so no further renders occur after restore.
 	 * 
+	 * @param {ScopeDom} instance The ScopeDom instance
 	 * @param {HTMLElement} element The element being disconnected
 	 * @param {scopeElementAttribDefaults} attrib The $style attribute definition
 	 * @param {scopeElementController} elementScopeCtrl The scope element controller

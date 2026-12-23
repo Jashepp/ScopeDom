@@ -35,6 +35,7 @@ export class attrClass {
 	 * computes a new class list (appending Array/Set values or applying Object/Map keys) and
 	 * renders it via RAF batched DOM update.
 	 * 
+	 * @param {ScopeDom} instance The ScopeDom instance
 	 * @param {HTMLElement} element The element
 	 * @param {scopeElementAttribDefaults} attrib The $class attribute definition
 	 * @param {scopeElementController} elementScopeCtrl The scope element controller
@@ -67,6 +68,7 @@ export class attrClass {
 	 * attrClass setup. If the default was empty, removes the `class` attribute entirely.
 	 * Sets the abort flag so no further renders occur after restore.
 	 * 
+	 * @param {ScopeDom} instance The ScopeDom instance
 	 * @param {HTMLElement} element The element being disconnected
 	 * @param {scopeElementAttribDefaults} attrib The $class attribute definition
 	 * @param {scopeElementController} elementScopeCtrl The scope element controller

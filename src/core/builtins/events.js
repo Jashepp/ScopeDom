@@ -35,6 +35,7 @@ export class builtinEvents {
 	 * The expression is compiled and executed with timing defer based on :raf/:instant options.
 	 * The :pd option prevents default behavior.
 	 * 
+	 * @param {ScopeDom} instance The ScopeDom instance
 	 * @param {HTMLElement} element The element
 	 * @param {scopeElementAttribDefaults} attrib The $on-* attribute definition
 	 * @param {scopeElementController} elementScopeCtrl The scope element controller
@@ -75,6 +76,7 @@ export class builtinEvents {
 	 * execution through timing.deferTask, timing.onceAnimation (RAF), or immediate execution
 	 * based on configuration flags (raf, instant, pd).
 	 * 
+	 * @param {ScopeDom} instance The ScopeDom instance
 	 * @param {HTMLElement} element The source element
 	 * @param {boolean} raf Whether to defer execution via requestAnimationFrame
 	 * @param {boolean} instant Whether to execute immediately without defer

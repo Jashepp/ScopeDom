@@ -14,6 +14,25 @@ import {
 	scopeBase, scopeController, scopeElementController,
 } from "../scope.js";
 
+/**
+ * Element Handle - element-scoped scope tree handling.
+ * 
+ * The handleElements class owns all element-scoping concerns: creating/resolving
+ * scopeElementControllers, element-scope aliasing (for $if:dom/$parse/$repeat swaps),
+ * element-scopes resolution via extra scopes, and expression-execution bridging
+ * (`instance.elementExecExp`).
+ * 
+ * Entry points:
+ * - {@link handleElements.elementScopeCtrl} - factory for scopeElementController (the single element-scope entry)
+ * - {@link handleElements.elementFindParentScopeCtrl} - find closest parent scopeElementController
+ * - {@link handleElements.elementNewScopeCtrl} / {@link handleElements.elementNewIsolatedScopeCtrl} - create new ctrl
+ * - {@link handleElements.elementScopeSetAlias} - alias element-scope for DOM swap
+ * - {@link handleElements.elementExecExp} - execute expression on element via eCtrl
+ * - {@link handleElements.getElementScopes} / {@link handleElements.resolveElementScopes} - walk element extra scopes
+ * - {@link handleElements.ensureExpressionSignal} - signal for scope variable (attr-signal)
+ * 
+ * @class handleElements
+ */
 export class handleElements {
 	
 	/**

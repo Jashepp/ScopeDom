@@ -31,6 +31,7 @@ export class attrSignal {
 	 * For watch mode: creates a signalObserver that re-runs the watch expression when the signal changes.
 	 * For compute mode: creates a computed signal that updates the named signal from a source expression.
 	 * 
+	 * @param {ScopeDom} instance The ScopeDom instance
 	 * @param {HTMLElement} element The element
 	 * @param {scopeElementAttribDefaults} attrib The $signal attribute definition
 	 * @param {scopeElementController} elementScopeCtrl The scope element controller

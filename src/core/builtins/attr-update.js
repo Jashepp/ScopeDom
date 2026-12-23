@@ -33,6 +33,7 @@ export class attrUpdate {
 	 * they determine whether the event is dispatched before or after the main update.
 	 * 
 	 * @private
+	 * @param {ScopeDom} instance The ScopeDom instance
 	 * @param {HTMLElement} element The element
 	 * @param {scopeElementAttribDefaults} attrib The $update attribute definition
 	 * @param {scopeElementController} elementScopeCtrl The scope element controller

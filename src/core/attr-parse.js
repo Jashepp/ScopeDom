@@ -52,11 +52,29 @@ export const scopeElementAttribOptionDefaults = {
 	value: null
 };
 
+/**
+ * Attribute Parser - parses ScopeDom `$attr` attributes into attribute objects.
+ * 
+ * The parseAttributes class owns parsing of ScopeDom prefixed attributes and
+ * their `:option` declarations into `scopeElementAttribDefaults` objects (with
+ * defaults merged from parent elements). It is the source of attribute parsing
+ * used by builtins and plugins.
+ * 
+ * Entry points:
+ * - {@link parseAttributes.elementAttribs} - parse attribs into a nameKey->attrib Map
+ * - {@link parseAttributes.elementFindDefaults} - find $default attribs by walking up the DOM
+ * - {@link parseAttributes.elementAttribOptionsWithDefaults} - merge $default options into options
+ * - {@link parseAttributes.elementAttribFallbackOptionValue} - resolve option fallback value
+ * - {@link parseAttributes.elementAttribParseOption} - parse option (mostly for plugins)
+ * 
+ * @class parseAttributes
+ */
 export class parseAttributes {
 	
 	/**
 	 * Find ScopeDom attributes for an element.
 	 * 
+	 * @param {ScopeDom} instance The ScopeDom instance
 	 * @param {HTMLElement} element The element
 	 * @param {boolean} [useCache=true] Use cached results
 	 * @param {boolean} [checkConnected=true] Check if element is connected
@@ -97,6 +115,7 @@ export class parseAttributes {
 	/**
 	 * Find ScopeDom default attributes for an element by traversing up the DOM tree.
 	 * 
+	 * @param {ScopeDom} instance The ScopeDom instance
 	 * @param {HTMLElement} element The element to find defaults for
 	 * @param {boolean} [useCache=true] Use cached results
 	 * @param {boolean} [checkConnected=true] Check if element is connected
@@ -129,6 +148,7 @@ export class parseAttributes {
 	/**
 	 * Get attribute options with defaults merged in.
 	 * 
+	 * @param {ScopeDom} instance The ScopeDom instance
 	 * @param {HTMLElement} element The element
 	 * @param {scopeElementAttribDefaults} attrib The attribute object
 	 * @param {boolean} [useCache=true] Use cached results
@@ -147,6 +167,7 @@ export class parseAttributes {
 	/**
 	 * Get attribute's value, with fallback to other option values.
 	 * 
+	 * @param {ScopeDom} instance The ScopeDom instance
 	 * @param {scopeElementAttribDefaults} attrib The attribute object
 	 * @param {Array<string>|Set<string>|null} [whitelist] Whitelist of option keys/names
 	 * @param {boolean} [updateOption=true] Update the fallback option's value to '' (consume)
@@ -175,6 +196,7 @@ export class parseAttributes {
 	/**
 	 * Parse an attribute option used mostly by plugins.
 	 * 
+	 * @param {ScopeDom} instance The ScopeDom instance
 	 * @param {HTMLElement} element The element
 	 * @param {Map<string,scopeElementAttribOptionDefaults>} attribOpts The attribute options map
 	 * @param {string} optName The option key/name ($attr:foo-bar becomes 'foo bar')

@@ -34,6 +34,7 @@ export class builtinLifecycle {
 	 * Compiles the expression into a connectCB and defers execution via timing based on options.
 	 * :raf defers to RAF, :instant runs immediately, otherwise uses deferTask.
 	 * 
+	 * @param {ScopeDom} instance The ScopeDom instance
 	 * @param {HTMLElement} element The element being connected
 	 * @param {scopeElementAttribDefaults} attrib The $connect attribute definition
 	 * @param {scopeElementController} elementScopeCtrl The scope element controller
@@ -72,6 +73,7 @@ export class builtinLifecycle {
 	 * Compiles the expression into a disconnectCB and defers execution via timing based on options.
 	 * :raf defers to RAF, :instant runs immediately, otherwise uses deferTask.
 	 * 
+	 * @param {ScopeDom} instance The ScopeDom instance
 	 * @param {HTMLElement} element The element being disconnected
 	 * @param {scopeElementAttribDefaults} attrib The $disconnect attribute definition
 	 * @param {scopeElementController} elementScopeCtrl The scope element controller

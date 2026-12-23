@@ -36,6 +36,7 @@ export class attrScope {
 	 * The expression is evaluated in the parent scope context so it can reference parent variables.
 	 * $scopeElement is injected into the scope for self-reference.
 	 * 
+	 * @param {ScopeDom} instance The ScopeDom instance
 	 * @param {HTMLElement} element The element to attach the scope to
 	 * @param {scopeElementController} elementScopeCtrl The current element scope controller
 	 * @param {scopeElementAttribDefaults|null} scopeAttrib The inline $scope attribute definition
