@@ -496,7 +496,7 @@ export class pluginIf {
 	 * @param {any} result The evaluated expression result to process
 	 */
 	#handleResult(plugInfo,attrib,state,expression,updateIndex,performMatch,updateDependents,result){
-		let { instance } = this, { handleElements } = this.ScopeDom;
+		let { instance } = this, { parseAttributes, handleElements } = this.ScopeDom;
 		let { signalObs, ifAttributeValue, ifElseAttributeValue, ifMatchAttributeValue, ifCaseAttributeValue, isTemplate, execMatch, options:{ matchOnce, defaultValue } } = state;
 		// Ignore old results: skip if a newer result already superseded this one
 		if(state.updateIndex>updateIndex) return;
@@ -533,7 +533,7 @@ export class pluginIf {
 				}
 			}
 			// $if-match:once option - skip re-evaluation after first run
-			let matchOnce = this.parseAttributes.elementAttribParseOption(instance,matchElement,matchOpts,'once',{ default:false, emptyTrue:true, runExp:true }).value;
+			let matchOnce = parseAttributes.elementAttribParseOption(instance,matchElement,matchOpts,'once',{ default:false, emptyTrue:true, runExp:true }).value;
 			let firstRun = false;
 			if(!execMatch){
 				firstRun = true;
