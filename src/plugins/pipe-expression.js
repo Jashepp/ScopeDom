@@ -89,7 +89,8 @@ export class pluginPipeExp {
 					finalStack.push([innerFn,innerArgs]);
 				}
 				// Combine into final expression
-				expressionObj.expression = this.#reduceFinalStack(finalStack);
+				let finalExp = this.#reduceFinalStack(finalStack);
+				expressionObj.expression = finalExp;
 			}
 		}
 	}
@@ -142,12 +143,9 @@ export class pluginPipeExp {
 	 * @returns {Set<number>} Set of pipe boundary positions
 	 */
 	#getPipeBoundaries(expr){
-		let hasForwardSlash = expr.includes('/');
-		let hasSingleQuote = expr.includes('"');
-		let hasDoubleQuote = expr.includes("'");
-		let hasTplLiteral = expr.includes('`');
+		let needsFullPass = expr.includes('"') || expr.includes("'") || expr.includes('`') || expr.includes('/') || expr.includes('{') || expr.includes('(');
 		// Fast Pass
-		if (!hasForwardSlash && !hasSingleQuote && !hasDoubleQuote && !hasTplLiteral) return this.#pipeBoundariesFastPass(expr);
+		if (!needsFullPass) this.#pipeBoundariesFastPass(expr);
 		// Full Pass
 		return this.#jsExpressionBoundariesFullPass(expr,"|");
 	}
@@ -168,7 +166,7 @@ export class pluginPipeExp {
 	}
 	
 	/**
-	 * Full-pass JS-aware parser for boundary character detection.
+	 * Full-pass JS-aware parser for boundary detection (using ScopeDom top-level JS checker).
 	 * 
 	 * Properly handles:
 	 * - String literals (single and double quotes)
@@ -186,111 +184,23 @@ export class pluginPipeExp {
 	 */
 	#jsExpressionBoundariesFullPass(expr,specialChar="|"){
 		let positions = new Set();
-		let type = 0; // 1=string, 2=tplLiteral, 4=regex, 5=commentDS, 6=commentML
-		let stringChar=null, stack=[], stateTpl={ closureCount:0, bracketCount:0 };
-		stack.push({ ...stateTpl });
-		for(let i=0,l=expr.length; i<l; i++){
-			let char=expr[i], prev=expr[i-1], next=expr[i+1], state=stack[stack.length-1];
-			// Template Literal Expression End
-			if(stack.length>1 && type===0 && state.closureCount===0 && state.bracketCount===0 && char=="}" && prev!=="\\"){
-				type = 2;
-				stack.pop();
-				continue;
-			}
-			// Type Switch
-			switch(type){
-				case 1: // String End - close string when matching quote found (skip escaped)
-					if(char==stringChar && prev!=="\\") type = 0;
-				break;
-				case 2:
-					// Template Literal Expression Handle - ${ enters an expression context (nested scope)
-					if(char=="$" && next==="{" && prev!=="\\"){
-						i++;
-						type = 0;
-						stack.push({ ...stateTpl }); // Push nested state to track ${...} nesting
-					}
-					// Template Literal End - closing ` exits template mode back to default
-					else if(char=="`" && prev!=="\\") type = 0;
-				break;
-				case 4: // Regex End - closing / exits regex mode (skip escaped)
-					if(char==="/" && prev!=="\\") type = 0;
-				break;
-				case 5: // Comment Double Slash - exits when newline found
-					if(char==="\n") type = 0;
-				break;
-				case 6: // Comment Multi Line - exits when */ sequence found
-					if(char==="/" && prev==="*") type = 0;
-				break;
-				default: // Character Switch - detect what kind of JS syntax the char starts
-					switch(char){
-						case '"': case "'": // String Start - begin string tracking with this char as quote
-							if(prev!=="\\"){
-								type = 1;
-								stringChar = char;
-							}
-						break;
-						case "`": // Template Literal Start
-							if(prev!=="\\") type = 2;
-						break;
-						case "/": // Regex Start - only if not preceded by / (not line comment) and isRegexPos confirms regex context
-							if(prev!=="/" && next!=="/" && next!=="*" && this.#isRegexPos(expr,i)) type = 4;
-						break;
-						case "/":
-							// Comment Double Slash
-							if(next==="/") type = 5;
-							// Comment Multi Line
-							else if(next==="*") type = 6;
-						break;
-						case "{": // Closure Start
-							if(prev!=="\\") state.closureCount++;
-						break;
-						case "}": // Closure End
-							if(prev!=="\\") state.closureCount--;
-						break;
-						case "(": // Bracket Start
-							if(prev!=="\\") state.bracketCount++;
-						break;
-						case ")": // Bracket End
-							if(prev!=="\\") state.bracketCount--;
-						break;
-						case specialChar: // Special Character
-							if(state.closureCount===0 && state.bracketCount===0 && stack.length===1){
-								if(specialChar==="|" && prev!=="|" && next!=="|") positions.add(i);
-								else if(specialChar!=="|") positions.add(i);
-							}
-						default:
-						break;
-					}
-				break;
-			}
-		}
-		if(type===1) throw new SyntaxError("SyntaxError: Unfinished String");
-		if(type===2) throw new SyntaxError("SyntaxError: Unfinished Template Literal");
-		if(stack.length>1) throw new SyntaxError("SyntaxError: Unfinished Template Literal Expression");
-		if(stack[0]?.closureCount>0) throw new SyntaxError("SyntaxError: Unfinished Closure");
-		if(stack[0]?.bracketCount>0) throw new SyntaxError("SyntaxError: Unfinished Brackets");
+		let result = this.ScopeDom.execExpression.jsExpressionChecker(expr,this.#boundryCallback.bind(this,specialChar,positions));
+		if(result instanceof Error) throw result;
 		return positions;
 	}
 	
 	/**
-	 * Distinguishes between '/' as regex delimiter and '/' as division operator.
+	 * Middleware for jsExpressionChecker to check for `|` boundary detection.
 	 * 
-	 * Checks context before and after the '/' to determine if it's regex:
-	 * - Before: Must be preceded by regex-friendly characters (operators, punctuation)
-	 * - After: Must match regex closing pattern (eg, `/pattern/g` or /pattern/.test(str))
-	 * 
-	 * @private
-	 * @param {string} expr The full expression string
-	 * @param {number} index The index of the '/' character to check
-	 * @returns {boolean} True if the '/' is part of a regex literal
+	 * @param {string} specialChar The special character to detect (only `|` for now)
+	 * @param {Set} positions Positions
+	 * @param {Object} callbackArgs  Callback arguments as object
 	 */
-	#isRegexPos(expr,index){
-		let str = expr.substring(0,index+1);
-		let before = index===0 || /([\,\.\[\(\{\}\;\:\-\+\=\&\|\?]|\*\/|\/\/.*?\n|^)\s*?\/$/.test(str);
-		if(!before) return false;
-		let str2 = expr.substring(index);
-		let after = /^\/[^\n]*?[^\\]\/[a-z]?\s*?[\,\.\;\)\]\[\}]/.test(str2);
-		return after;
+	#boundryCallback(specialChar,positions,{ type, char, prev, next, index, depth, state }){
+		if(depth===0 && char===specialChar && state.closureCount===0 && state.bracketCount===0){
+			if(char==="|" && prev!=="|" && next!=="|") positions.add(index);
+			else positions.add(index);
+		}
 	}
 	
 }

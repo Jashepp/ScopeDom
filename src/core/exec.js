@@ -159,6 +159,169 @@ export class execExpression {
 	static #expCache = new WeakMap();
 	
 	/**
+	 * Top-level JS checker
+	 * 
+	 * Properly handles:
+	 * - String literals (single and double quotes)
+	 * - Template literals with nested expressions
+	 * - Regular expressions
+	 * - Single-line and multi-line comments
+	 * - Escaped characters
+	 * 
+	 * For example: "`text ${`more ${`etc`} text`}`"
+	 * 
+	 * @param {string} expr The expression string
+	 * @param {Function} [callback] Custom syntax checking
+	 * @returns {Boolean|Error} True if successful, returns error otherwise (not thrown)
+	 */
+	static jsExpressionChecker(expr,callback=null){
+		return execExpression.#jsExpressionCheck(expr,callback,null);
+	}
+	
+	/**
+	 * Top-level JS checker
+	 * 
+	 * @private
+	 * @param {string} expr The expression string
+	 * @param {Function} [callback] Custom syntax checking
+	 * @returns {Boolean|Error} True if successful, returns error otherwise (not thrown)
+	 */
+	static #jsExpressionCheck(expr,callback=null,execExpOptions=null,checkOptions=null){
+		let options = { __proto__:null, useReturn:false, ...execExpOptions };
+		checkOptions = { __proto__:null, checkForAsync:false, ...checkOptions };
+		let cb = typeof callback==="function" ? callback : null;
+		let type = 0; // 1=string, 2=tplLiteral, 4=regex, 5=commentDS, 6=commentML
+		let stringChar=null, stack=[], stateTpl={ closureCount:0, bracketCount:0 }, syntaxDepth=[];
+		stack.push({ ...stateTpl });
+		for(let i=0,l=expr.length; i<l; i++){
+			let char=expr[i], prev=expr[i-1], next=expr[i+1], state=stack[stack.length-1], handled=true;
+			// Template Literal Expression End
+			if(stack.length>1 && type===0 && state.closureCount===0 && state.bracketCount===0 && char=="}" && prev!=="\\"){
+				type = 2;
+				stack.pop();
+				continue;
+			}
+			// Type Switch
+			switch(type){
+				case 1: // String End - close string when matching quote found (skip escaped)
+					if(char==stringChar && prev!=="\\") type = 0;
+				break;
+				case 2:
+					// Template Literal Expression Handle - ${ enters an expression context (nested scope)
+					if(char=="$" && next==="{" && prev!=="\\"){
+						i++;
+						type = 0;
+						stack.push({ ...stateTpl }); // Push nested state to track ${...} nesting
+					}
+					// Template Literal End - closing ` exits template mode back to default
+					else if(char=="`" && prev!=="\\") type = 0;
+				break;
+				case 4: // Regex End - closing / exits regex mode (skip escaped)
+					if(char==="/" && prev!=="\\") type = 0;
+				break;
+				case 5: // Comment Double Slash - exits when newline found
+					if(char==="\n") type = 0;
+				break;
+				case 6: // Comment Multi Line - exits when */ sequence found
+					if(char==="/" && prev==="*") type = 0;
+				break;
+				default: // Character Switch - detect what kind of JS syntax the char starts
+					switch(char){
+						case '"': case "'": // String Start - begin string tracking with this char as quote
+							if(prev!=="\\"){
+								type = 1;
+								stringChar = char;
+							}
+						break;
+						case "`": // Template Literal Start
+							if(prev!=="\\") type = 2;
+						break;
+						case "/": // Regex Start - only if not preceded by / (not line comment) and isRegexPos confirms regex context
+							if(prev!=="/" && next!=="/" && next!=="*" && execExpression.#isRegexPos(expr,i)) type = 4;
+						break;
+						case "/":
+							// Comment Double Slash
+							if(next==="/") type = 5;
+							// Comment Multi Line
+							else if(next==="*") type = 6;
+						break;
+						case "{": // Closure Start
+							if(prev!=="\\"){
+								syntaxDepth.push(char);
+								state.closureCount++;
+							}
+						break;
+						case "}": // Closure End
+							if(prev!=="\\"){
+								let lastChar = syntaxDepth.pop();
+								if(lastChar!=="{") return new SyntaxError("SyntaxError: There is no closure to close @ "+i);
+								state.closureCount--;
+							}
+						break;
+						case "(": // Bracket Start
+							if(prev!=="\\"){
+								syntaxDepth.push(char);
+								state.bracketCount++;
+							}
+						break;
+						case ")": // Bracket End
+							if(prev!=="\\"){
+								let lastChar = syntaxDepth.pop();
+								if(lastChar!=="(") return new SyntaxError("SyntaxError: There is no brackets to close @ "+i);
+								state.bracketCount--;
+							}
+						break;
+						default:
+							// Check for `;` within return statement
+							if(options.useReturn && char===';' && state.bracketCount===0 && stack.length===1){
+								return new SyntaxError("SyntaxError: This expression uses `return (exp)`, `;` is not valid @ "+i);
+							};
+							// Check for async-await with `await ` or `await(`
+							if(checkOptions.checkForAsync && char==='t' && prev==='i' && (next===' ' || next==='(') && i>=4){
+								if(expr.slice(i-4,i+1)==='await') execExpOptions.useAsync = true;
+							}
+							// Not handled, pass to callback
+							handled = false;
+						break;
+					}
+				break;
+			}
+			if(!handled && cb!==null){
+				let result = cb({ type, char, prev, next, index:i, depth:stack.length-1, state });
+				if(result instanceof Error) return result;
+			}
+		}
+		if(syntaxDepth.length>1) return new SyntaxError("SyntaxError: Unfinished Depth "+syntaxDepth.join("->"));
+		if(type===1) return new SyntaxError("SyntaxError: Unfinished String");
+		if(type===2) return new SyntaxError("SyntaxError: Unfinished Template Literal");
+		if(stack.length>1) return new SyntaxError("SyntaxError: Unfinished Template Literal Expression");
+		if(stack[0]?.closureCount>0) return new SyntaxError("SyntaxError: Unfinished Closure");
+		if(stack[0]?.bracketCount>0) return new SyntaxError("SyntaxError: Unfinished Brackets");
+		return true;
+	}
+	
+	/**
+	 * Distinguishes between '/' as regex delimiter and '/' as division operator.
+	 * 
+	 * Checks context before and after the '/' to determine if it's regex:
+	 * - Before: Must be preceded by regex-friendly characters (operators, punctuation)
+	 * - After: Must match regex closing pattern (eg, `/pattern/g` or /pattern/.test(str))
+	 * 
+	 * @private
+	 * @param {string} expr The full expression string
+	 * @param {number} index The index of the '/' character to check
+	 * @returns {boolean} True if the '/' is part of a regex literal
+	 */
+	static #isRegexPos(expr,index){
+		let str = expr.substring(0,index+1);
+		let before = index===0 || /([\,\.\[\(\{\}\;\:\-\+\=\&\|\?]|\*\/|\/\/.*?\n|^)\s*?\/$/.test(str);
+		if(!before) return false;
+		let str2 = expr.substring(index);
+		let after = /^\/[^\n]*?[^\\]\/[a-z]?\s*?[\,\.\;\)\]\[\}]/.test(str2);
+		return after;
+	}
+	
+	/**
 	 * Generate the wrapped function code for an expression.
 	 * 
 	 * Creates a function that:
@@ -192,7 +355,7 @@ export class execExpression {
 	 * @returns {string} Key for this expression, options, name & args combination
 	 */
 	static #genExpKey(expression,options,args){
-		return `${expression}|${args.join(',')}|${options.useAsync?'async':''},${options.strictMode?'strict':''},${options.useReturn?'return':''}`;
+		return `${expression}|${args.join(',')}|${options.strictMode?'strict':''},${options.useReturn?'return':''}`;
 	}
 	
 	/**
@@ -229,20 +392,14 @@ export class execExpression {
 	 */
 	static buildExp(expression,mainScopes,extraScopes=[],options={}){
 		if(expression!==String(expression)) throw new Error("Invalid expression: "+expression);
+		let checkForAsync = !('useAsync' in options);
 		options = { __proto__:null, ...execExpOptionsDefaults, ...options };
 		let { fnThis, useAsync, scopeUseOwn, silentHas, globalsHide, throwGlobals, scopeCtrl, useSignalProxy, returnSignals, argument, sourceElement } = options;
-		// Auto-detect async from `await` in expression. Cheap string check; could be more robust but that would add cost to every expression compilation.
-		useAsync = options.useAsync = useAsync || expression.indexOf('await')!==-1;
 		let globalObj = window, globalCatch = noopFn, unscopables = execExpProxyDefaults.unscopables, args = execExpression.#expDefaultArguments;
 		// When globalsHide && throwGlobals: throw on global access attempts
 		if(globalsHide && throwGlobals) globalCatch = execExpression.throwGlobalAccessError;
 		// Add argument name to unscopables so it doesn't shadow the expression proxy
 		if(argument?.length>0){ unscopables = { __proto__:null, [argument]:true }; args = args.concat(argument); }
-		// Build getScopes (read) and setScopes (write)
-		let { getScopes, setScopes } = execExpression.#parseScopes(mainScopes,extraScopes);
-		// Assemble proxy state and create the expression proxy
-		let proxyObj = { __proto__:null, ...execExpProxyDefaults, mainScopes, getScopes, setScopes, scopeUseOwn, silentHas, globalObj, globalsHide, globalCatch, scopeCtrl, useSignalProxy, returnSignals, unscopables };
-		let proxy = new execExpressionProxy(proxyObj);
 		// Expression caching: same expression on same element -> same compiled function
 		let runFn, fnKey, expCache = execExpression.#expCache, genFn, cacheMap, logFnError = noopFn;
 		if(sourceElement){
@@ -251,8 +408,16 @@ export class execExpression {
 			else cacheMap = expCache.get(sourceElement);
 			if(cacheMap.has(fnKey)) genFn = cacheMap.get(fnKey);
 		}
-		// Generate final function code with expression
+		// Check & Generate final function code with expression
 		if(!genFn) {
+			// Check JS Expression
+			let result = execExpression.#jsExpressionCheck(expression,null,options,{ __proto__:null, checkForAsync });
+			if(result instanceof Error){
+				DEV: { console.warn(`ScopeDom: Error parsing Expression: ${expression}\n`,result?.message,'\n',{ expression, error:result, options }); }
+				throw result;
+			}
+			if(checkForAsync) useAsync = !!options.useAsync;
+			// Generate function code
 			let fnCode = execExpression.#generateCode(expression,options);
 			// Get constructor from functionProto or functionAsyncProto (for async function support)
 			let fnc = useAsync ? functionAsyncProto.constructor : functionProto.constructor;
@@ -260,6 +425,11 @@ export class execExpression {
 			genFn = new fnc(args,fnCode);
 			if(cacheMap) cacheMap.set(fnKey,genFn);
 		}
+		// Build getScopes (read) and setScopes (write)
+		let { getScopes, setScopes } = execExpression.#parseScopes(mainScopes,extraScopes);
+		// Assemble proxy state and create the expression proxy
+		let proxyObj = { __proto__:null, ...execExpProxyDefaults, mainScopes, getScopes, setScopes, scopeUseOwn, silentHas, globalObj, globalsHide, globalCatch, scopeCtrl, useSignalProxy, returnSignals, unscopables };
+		let proxy = new execExpressionProxy(proxyObj);
 		// Error logging callback (DEV builds only - in production noopFn is used)
 		DEV: { logFnError = execExpression.#logExpError.bind(null,expression,genFn,proxyObj); }
 		// Create function using Function constructor with dynamic arguments; $sdProxy = proxy, $sdError = logFnError
