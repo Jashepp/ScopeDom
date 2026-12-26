@@ -203,10 +203,10 @@ export class execExpression {
 			}
 			// Type Switch
 			switch(type){
-				case 1: // String End - close string when matching quote found (skip escaped)
+				case 1: { // String End - close string when matching quote found (skip escaped)
 					if(char==stringChar && prev!=="\\") type = 0;
-				break;
-				case 2:
+				break; }
+				case 2: {
 					// Template Literal Expression Handle - ${ enters an expression context (nested scope)
 					if(char=="$" && next==="{" && prev!=="\\"){
 						i++;
@@ -215,63 +215,53 @@ export class execExpression {
 					}
 					// Template Literal End - closing ` exits template mode back to default
 					else if(char=="`" && prev!=="\\") type = 0;
-				break;
-				case 4: // Regex End - closing / exits regex mode (skip escaped)
+				break; }
+				case 4: { // Regex End - closing / exits regex mode (skip escaped)
 					if(char==="/" && prev!=="\\") type = 0;
-				break;
-				case 5: // Comment Double Slash - exits when newline found
+				break; }
+				case 5: { // Comment Double Slash - exits when newline found
 					if(char==="\n") type = 0;
-				break;
-				case 6: // Comment Multi Line - exits when */ sequence found
+				break; }
+				case 6: { // Comment Multi Line - exits when */ sequence found
 					if(char==="/" && prev==="*") type = 0;
-				break;
-				default: // Character Switch - detect what kind of JS syntax the char starts
+				break; }
+				default: { // Character Switch - detect what kind of JS syntax the char starts
 					switch(char){
-						case '"': case "'": // String Start - begin string tracking with this char as quote
-							if(prev!=="\\"){
-								type = 1;
-								stringChar = char;
-							}
-						break;
-						case "`": // Template Literal Start
-							if(prev!=="\\") type = 2;
-						break;
-						case "/": // Regex Start - only if not preceded by / (not line comment) and isRegexPos confirms regex context
+						case '"': case "'": { // String Start - begin string tracking with this char as quote
+							type = 1;
+							stringChar = char;
+						break; }
+						case "`": { // Template Literal Start
+							type = 2;
+						break; }
+						case "/": { // Regex Start - only if not preceded by / (not line comment) and isRegexPos confirms regex context
 							if(prev!=="/" && next!=="/" && next!=="*" && execExpression.#isRegexPos(expr,i)) type = 4;
-						break;
-						case "/":
+						break; }
+						case "/": {
 							// Comment Double Slash
 							if(next==="/") type = 5;
 							// Comment Multi Line
 							else if(next==="*") type = 6;
-						break;
-						case "{": // Closure Start
-							if(prev!=="\\"){
-								syntaxDepth.push(char);
-								state.closureCount++;
-							}
-						break;
-						case "}": // Closure End
-							if(prev!=="\\"){
-								let lastChar = syntaxDepth.pop();
-								if(lastChar!=="{") return new SyntaxError("SyntaxError: There is no closure to close @ "+i);
-								state.closureCount--;
-							}
-						break;
-						case "(": // Bracket Start
-							if(prev!=="\\"){
-								syntaxDepth.push(char);
-								state.bracketCount++;
-							}
-						break;
-						case ")": // Bracket End
-							if(prev!=="\\"){
-								let lastChar = syntaxDepth.pop();
-								if(lastChar!=="(") return new SyntaxError("SyntaxError: There is no brackets to close @ "+i);
-								state.bracketCount--;
-							}
-						break;
-						default:
+						break; }
+						case "{": { // Closure Start
+							syntaxDepth.push(char);
+							state.closureCount++;
+						break; }
+						case "}": { // Closure End
+							let lastChar = syntaxDepth.pop();
+							if(lastChar!=="{") return new SyntaxError("SyntaxError: There is no closure to close @ "+i);
+							state.closureCount--;
+						break; }
+						case "(": { // Bracket Start
+							syntaxDepth.push(char);
+							state.bracketCount++;
+						break; }
+						case ")": { // Bracket End
+							let lastChar = syntaxDepth.pop();
+							if(lastChar!=="(") return new SyntaxError("SyntaxError: There is no brackets to close @ "+i);
+							state.bracketCount--;
+						break; }
+						default: {
 							// Check for `;` within return statement
 							if(options.useReturn && char===';' && state.bracketCount===0 && stack.length===1){
 								return new SyntaxError("SyntaxError: This expression uses `return (exp)`, `;` is not valid @ "+i);
@@ -282,9 +272,9 @@ export class execExpression {
 							}
 							// Not handled, pass to callback
 							handled = false;
-						break;
+						break; }
 					}
-				break;
+				break; }
 			}
 			if(!handled && cb!==null){
 				let result = cb({ type, char, prev, next, index:i, depth:stack.length-1, state });

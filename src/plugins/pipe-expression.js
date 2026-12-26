@@ -81,8 +81,8 @@ export class pluginPipeExp {
 							for(let j=0,k=stack.length; j<k; j++){
 								let innerExp = stack[j];
 								if(j===0) innerFn = innerExp;
-								else if(j===1) innerArgs = innerExp;
-								else innerArgs += ","+innerExp;
+								else if(j===1) innerArgs = `(${innerExp})`;
+								else innerArgs += `,(${innerExp})`;
 							}
 						}
 					}

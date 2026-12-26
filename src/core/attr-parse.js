@@ -100,6 +100,10 @@ export class parseAttributes {
 			let attrib = attribs.get(nameKey);
 			if(!attrib) attribs.set(nameKey,attrib={ __proto__:null, ...scopeElementAttribDefaults, isDefault, attribute:aName, nameKey, nameParts, value:null, options:new Map() });
 			if(optionsParts!==void 0 && optionsParts.length>0){
+				if(optionsParts.length>1){
+					if(attrib.value===null) attrib.value = value;
+					value = null;
+				}
 				for(let opt of optionsParts){
 					let optionParts = regexMatchAllFirstGroup(opt,instance.options.attribRegexOptionParts);
 					let optionKey = optionParts.join(' ');
