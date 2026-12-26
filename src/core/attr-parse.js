@@ -101,6 +101,7 @@ export class parseAttributes {
 			if(!attrib) attribs.set(nameKey,attrib={ __proto__:null, ...scopeElementAttribDefaults, isDefault, attribute:aName, nameKey, nameParts, value:null, options:new Map() });
 			if(optionsParts!==void 0 && optionsParts.length>0){
 				if(optionsParts.length>1){
+					DEV: { if(value!==null && attrib.value!==null) console.warn(`ScopeDom: Ambiguous attribute \`${aName}\`, ignoring new value "${value}", keeping \`${nameFull}\` as "${attrib.value}"`); }
 					if(attrib.value===null) attrib.value = value;
 					value = null;
 				}
@@ -110,7 +111,10 @@ export class parseAttributes {
 					attrib.options.set(optionKey,{ __proto__:null, ...scopeElementAttribOptionDefaults, isDefault, attribute:aName, nameKey:optionKey, optionParts, value });
 				}
 			}
-			else attrib.value = value;
+			else {
+				DEV: { if(attrib.value!==null) console.warn(`ScopeDom: Ambiguous attribute \`${attrib.attribute}\`, ignoring old value "${attrib.value}", using new value: "${value}"`); }
+				attrib.value = value;
+			}
 		}
 		if(useCache && attribs.size>0) instance.cacheElementAttribs.set(element,attribs);
 		return attribs;

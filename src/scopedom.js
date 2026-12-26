@@ -89,8 +89,8 @@ const initOptionsDefaults = {
 	attribRegexOptions: /(?:\:((?:[\.\w\d]+)(?:\-[\.\w\d]+)*)*)/g,
 	/** @type {RegExp} Regex for parsing individual attribute options */
 	attribRegexOptionParts: /([\.\w\d]+)/g,
-	/** @type {string} String for ignored attribute name */
-	attribIgnore: '$ignore',
+	/** @type {Array<string>} Strings for ignored attribute name */
+	attribIgnore: ['$ignore','sd-ignore'],
 	// attribFormatTest: '$aa-bb-cc', // test these (if they exist), if fail, throw
 	// attribOptionsFormatTest: '$aa-bb-cc:oa-ob',
 	/** @type {boolean} Enable global context */
@@ -214,23 +214,23 @@ class ScopeDom {
 				if(str && typeof str==='string') json = JSON.parse(str);
 				if(json && typeof json==='object' && Object.keys(json).length>0){
 					initOptionsScriptTag = { __proto__:null, ...json };
-					if(initOptionsScriptTag.dev) console.log("scopeDOM: loaded options from script tag");
+					DEV: { console.log("ScopeDom: loaded options from script tag"); }
 				}
-			} catch(err){ console.error("scopeDOM: failed to load options from script tag",err,script); }
+			} catch(err){ console.error("ScopeDom: failed to load options from script tag",err,script); }
 			// Init data-scopedom-init
 			if(script?.getAttribute('data-scopedom-init')===''){
 				try{
 					if(mainInstance){
-						console.log("ScopeDom: main instance is already initialised");
+						console.warn("ScopeDom: main instance is already initialised");
 						return;
 					}
 					if(initOptionsScriptTag && 'privateInstance' in initOptionsScriptTag && initOptionsScriptTag.privateInstance){
-						console.log("scopeDOM: init via script tag cannot be used with option { privateInstance:true }");
+						console.warn("ScopeDom: init via script tag cannot be used with option { privateInstance:true }");
 						return;
 					}
 					let instance = ScopeDom.init();
-					if(instance.options.dev) console.log("scopeDOM: init from script tag");
-				} catch(err){ console.error("scopeDOM: failed to init from script tag",err,script); }
+					DEV: {  console.log("ScopeDom: init from script tag"); }
+				} catch(err){ console.error("ScopeDom: failed to init from script tag",err,script); }
 			}
 		}
 	}
@@ -834,10 +834,17 @@ class ScopeDom {
 	isElementIgnored(element,checkParents=false){
 		for(let e=element; e; e=checkParents?e.parentNode:null){
 			if(this.ignoreNodes.has(e)) return true;
-			if(e.nodeType===elementNodeType && e.hasAttribute(this.options.attribIgnore)){
+			if(e.nodeType===elementNodeType && this.#hasIgnoreAttrib(e)){
 				this.ignoreNodes.add(e);
 				return true;
 			}
+		}
+		return false;
+	}
+	
+	#hasIgnoreAttrib(e){
+		for(let attr of this.options.attribIgnore){
+			if(e.hasAttribute(attr)) return true;
 		}
 		return false;
 	}
@@ -1025,7 +1032,7 @@ class ScopeDom {
 	 * @returns {boolean} True if plugin was added successfully
 	 */
 	pluginAdd(plugin){
-		if(!this.options.allowLatePlugins) throw console.log(this.options), new Error("ScopeDom: late plugin adding is disabled, due to instance { allowLatePlugins:false }");
+		if(!this.options.allowLatePlugins) throw new Error("ScopeDom: late plugin adding is disabled, due to instance { allowLatePlugins:false }");
 		let plugins=this.plugins, register=plugins.register;
 		if(register.has(plugin)) return true;
 		register.add(plugin);
@@ -1051,7 +1058,7 @@ class ScopeDom {
 	 */
 	initPlugins(){
 		if(this.plugins.init) return;
-		if(!this.options.allowLatePlugins) throw console.log(this.options), new Error("ScopeDom: late plugin adding is disabled, due to instance { allowLatePlugins:false }");
+		if(!this.options.allowLatePlugins) throw new Error("ScopeDom: late plugin adding is disabled, due to instance { allowLatePlugins:false }");
 		for(let plugin of pluginsPostMain||Object.values(window.ScopeDomPlugins||[])||[]) this.pluginAdd(plugin);
 		this.plugins.init=true;
 	}
